@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>长沙 · 空房直选</title>
+<link rel="stylesheet" href="assets/leaflet/leaflet.css">
+<style>
+:root{--accent:#f2402f;--safe-b:0px;--ink:#15171a;--ink2:#5b6270;--ink3:#9aa1ad;--bg:#f4f5f7;--card:#fff;--line:#eceef2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior-y:contain}
+img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:92px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+@media(min-width:640px){body{background:#eceef2}
+  .wrap,header .wrap{max-width:520px}
+  header{border-radius:20px 20px 0 0;margin:0 auto;max-width:520px}
+  .house{border:1px solid var(--line)}}
+header{background:linear-gradient(160deg,#1d2026,#2b3038);color:#fff;padding:16px 0 14px;border-radius:0 0 20px 20px}
+header .wrap{padding:0 18px}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:#9aa3b2}
+h1{margin:5px 0 0;font-size:23px;letter-spacing:-.5px}
+h1 b{color:#ff7a63}
+.hstat{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#9aa3b2}
+.hstat b{color:#fff;font-size:13.5px;font-weight:800;margin-right:3px}
+.search{margin:14px 0 0;position:relative}
+.search input{width:100%;border:none;background:#fff;border-radius:14px;padding:13px 14px 13px 38px;font-size:14px;
+  color:var(--ink);box-shadow:0 2px 10px rgba(18,20,26,.06);font-family:inherit}
+.search input:focus{outline:2px solid rgba(242,64,47,.25)}
+.search svg{position:absolute;left:13px;top:13px;width:16px;height:16px;stroke:var(--ink3);fill:none;stroke-width:2.2}
+.pricerow{display:flex;align-items:center;gap:6px;margin-top:8px;background:#fff;border-radius:14px;
+  padding:7px 11px;box-shadow:0 2px 10px rgba(18,20,26,.06)}
+.pricerow .pcur{font-size:14px;font-weight:800;color:var(--accent)}
+.pricerow input{flex:1;min-width:0;border:none;background:#f6f7f9;border-radius:9px;padding:8px 10px;font-size:14px;
+  font-family:inherit;color:var(--ink);text-align:center}
+.pricerow input:focus{outline:2px solid rgba(242,64,47,.25);background:#fff}
+.pricerow input::-webkit-outer-spin-button,.pricerow input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pricerow .dash{color:var(--ink3);font-size:13px}
+.pricerow .punit{font-size:12px;color:var(--ink3)}
+.toolbar{display:flex;gap:7px;overflow-x:auto;padding:9px 0 3px;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.toolbar::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px;
+  color:var(--ink2);white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.house{margin-top:11px;background:var(--card);border-radius:16px;padding:11px 11px 2px;
+  box-shadow:0 1px 2px rgba(18,20,26,.04),0 6px 18px rgba(18,20,26,.05)}
+.hhead{display:flex;gap:9px;align-items:flex-start}
+.htitle{flex:1;min-width:0;font-size:15.5px;font-weight:800;line-height:1.3;letter-spacing:-.2px}
+.hsub{font-size:12px;color:var(--accent);font-weight:700;margin-top:3px}
+.hgeo{color:var(--ink3);font-weight:500}
+.haddr{font-size:12px;color:var(--ink3);margin-top:4px;display:flex;gap:4px;align-items:flex-start;line-height:1.4}
+.haddr svg{width:11px;height:11px;flex:0 0 auto;margin-top:2px;stroke:currentColor;fill:none;stroke-width:2.2}
+.maplink{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;background:#f7f8fa;border:1px solid var(--line);
+  color:var(--ink2);font-size:12px;padding:6px 9px;border-radius:10px;text-decoration:none;font-weight:600;white-space:nowrap;line-height:1}
+.maplink svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0 9px}
+.rooms.solo{grid-template-columns:1fr}
+.rooms.solo .ph{aspect-ratio:16/9}
+.room{border-radius:14px;overflow:hidden;border:1.5px solid transparent;background:#fafbfc;position:relative;cursor:pointer;transition:.15s}
+.room.sel{border-color:var(--accent);background:#fff6f5;box-shadow:0 4px 16px rgba(242,64,47,.16)}
+.ph{position:relative;aspect-ratio:4/3;background:#eceef2;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1}
+.ph::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#eef0f4 25%,#f7f8fa 37%,#eef0f4 63%);
+  background-size:400% 100%;animation:shimmer 1.3s infinite;z-index:0}
+.ph.done::before{display:none}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.ph.none{display:grid;place-items:center;color:#b6bcc7;font-size:11px;
+  background:repeating-linear-gradient(45deg,#eef0f4 0 8px,#e9ebf0 8px 16px)}
+.tagNo{position:absolute;left:7px;top:7px;background:rgba(17,19,23,.7);color:#fff;font-size:11px;font-weight:700;
+  padding:2px 7px;border-radius:7px;backdrop-filter:blur(6px)}
+.cnt{position:absolute;right:7px;top:7px;background:rgba(17,19,23,.5);color:#fff;font-size:10px;padding:2px 6px;border-radius:6px}
+.body{padding:8px 9px 10px}
+.price{font-size:17px;font-weight:800;color:var(--accent);letter-spacing:-.5px;line-height:1}
+.price small{font-size:11px;font-weight:600;color:var(--ink3);margin-left:1px}
+.price.ask{font-size:13.5px;color:var(--ink2)}
+.sub{font-size:11px;color:var(--ink3);margin-top:4px}
+.pick{position:absolute;right:7px;bottom:8px;width:20px;height:20px;border-radius:50%;border:1.5px solid #dfe2e8;
+  background:#fff;display:grid;place-items:center}
+.room.sel .pick{background:var(--accent);border-color:var(--accent)}
+.pick svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:3.2;display:none}
+.room.sel .pick svg{display:block}
+.more{display:block;width:100%;margin:16px 0 6px;padding:13px;border-radius:14px;border:1px dashed #d8dce3;
+  background:#fff;color:var(--ink2);font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.empty{background:#fff;border-radius:16px;padding:26px;text-align:center;color:var(--ink3);font-size:13px;margin-top:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:40;transform:translateY(120%);transition:.24s}
+.bar.on{transform:none}
+.barin{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.barinfo{flex:1;font-size:12.5px;color:var(--ink2)}
+.barinfo b{color:var(--accent);font-size:15px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;
+  font-family:inherit;cursor:pointer}
+.sheet{position:fixed;inset:0;z-index:60;display:none}
+.sheet.on{display:block}
+.mask{position:absolute;inset:0;background:rgba(12,14,18,.45)}
+.panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));
+  max-height:82vh;overflow:auto}
+.panel h3{margin:0 0 4px;font-size:17px}
+.panel p.sm{margin:0 0 10px;font-size:12.5px;color:var(--ink3)}
+.selrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.selrow b{color:var(--accent)}
+textarea{width:100%;height:108px;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12.5px;
+  font-family:inherit;color:var(--ink2);background:#fafbfc;resize:none;margin-top:10px}
+.panel .btn{width:100%;margin-top:10px}
+.lb{position:fixed;inset:0;background:#000;z-index:80;display:none;align-items:center;justify-content:center}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.lb .x{position:absolute;top:12px;right:16px;color:#fff;font-size:28px;opacity:.85}
+.chip.mapchip{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.mapview{position:fixed;inset:0;z-index:55;background:#e9edf2;display:none}
+.mapview.on{display:block}
+#map{position:absolute;inset:0;background:#e9edf2}
+.maptop{position:absolute;left:0;right:0;top:0;z-index:500;display:flex;align-items:center;gap:8px;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#fff,rgba(255,255,255,.88),transparent)}
+.maptop button{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:13px;
+  font-weight:700;font-family:inherit;color:var(--ink);box-shadow:0 2px 8px rgba(18,20,26,.1)}
+.radios{display:flex;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line);
+  box-shadow:0 2px 8px rgba(18,20,26,.1)}
+.radios span{padding:8px 11px;font-size:12px;color:var(--ink2);font-weight:600}
+.radios span.on{background:var(--ink);color:#fff}
+.maphint{position:absolute;left:50%;transform:translateX(-50%);top:calc(58px + env(safe-area-inset-top));z-index:500;
+  background:rgba(17,19,23,.82);color:#fff;font-size:12px;padding:6px 13px;border-radius:99px;white-space:nowrap;
+  backdrop-filter:blur(6px)}
+.legend{position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:500;background:rgba(255,255,255,.95);
+  border-radius:12px;padding:9px 11px;box-shadow:0 4px 16px rgba(18,20,26,.14);font-size:11.5px;color:var(--ink2);line-height:1.9}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.mapresult{position:absolute;left:0;right:0;bottom:0;z-index:600;background:#fff;border-radius:20px 20px 0 0;
+  box-shadow:0 -8px 28px rgba(12,14,18,.18);max-height:52vh;overflow:auto;transform:translateY(115%);
+  transition:transform .24s cubic-bezier(.32,.72,0,1);padding:0 0 calc(10px + env(safe-area-inset-bottom))}
+.mapresult.on{transform:translateY(0)}
+.msheet{position:sticky;top:0;background:#fff;padding:12px 16px 10px;border-radius:20px 20px 0 0;z-index:2}
+.mgrab{width:36px;height:4px;border-radius:99px;background:#e3e6eb;margin:-4px auto 10px}
+.mtitle{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mtitle b{font-size:16px;line-height:1.35;letter-spacing:-.2px;display:block}
+.mtitle .mh{font-size:12px;color:var(--accent);font-weight:700;margin-top:3px}
+.mclose{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#f2f3f6;border:none;font-size:15px;
+  color:var(--ink2);line-height:1;font-family:inherit;cursor:pointer}
+.mrooms{padding:0 16px}
+.mroom{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mroom .ph2{width:54px;height:41px;border-radius:8px;object-fit:cover;background:#eef0f4;flex:0 0 auto}
+.mroom .ph2.none{display:grid;place-items:center;font-size:9.5px;color:#b6bcc7}
+.mroom .info{flex:1;min-width:0}
+.mroom .rno{font-size:13.5px;font-weight:700}
+.mroom .rsub{font-size:11.5px;color:var(--ink3);margin-top:2px}
+.mroom .rprice{font-size:15px;font-weight:800;color:var(--accent);letter-spacing:-.3px}
+.mroom button{flex:0 0 auto;border:1px solid var(--line);background:#f7f8fa;border-radius:9px;padding:7px 10px;
+  font-size:12px;font-weight:700;color:var(--ink);font-family:inherit;cursor:pointer}
+.mnav{display:flex;gap:8px;padding:10px 16px 0}
+.mnav a{flex:1;text-align:center;padding:10px;border-radius:11px;font-size:13px;font-weight:700;
+  text-decoration:none;color:#fff;background:var(--ink)}
+.mnav a.amap{background:#00a86b}
+.mnav a.baidu{background:#2b6cff}
+.nearlist{padding:0 16px}
+.nearrow{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.nearrow .nn{flex:1;min-width:0;font-size:13.5px;font-weight:700;line-height:1.35}
+.nearrow .nd{font-size:11.5px;color:var(--ink3);margin-top:2px;font-weight:400}
+.nearrow button{flex:0 0 auto;border:1px solid var(--line);background:#f7f8fa;border-radius:9px;padding:7px 11px;
+  font-size:12.5px;font-weight:700;color:var(--ink);font-family:inherit;cursor:pointer}
+#toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-140%);z-index:900;background:rgba(17,19,23,.9);
+  color:#fff;font-size:13px;padding:9px 16px;border-radius:99px;transition:.25s;backdrop-filter:blur(6px);white-space:nowrap}
+#toast.on{transform:translate(-50%,0)}
+.detail{position:fixed;inset:0;z-index:700;background:#fff;display:none;flex-direction:column}
+.detail.on{display:flex}
+.dhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  border-bottom:1px solid var(--line);background:#fff;z-index:2}
+.dhead button{border:none;background:#f2f3f6;border-radius:10px;width:34px;height:34px;font-size:16px;
+  color:var(--ink);font-family:inherit;cursor:pointer}
+.dhead .dtitle{flex:1;min-width:0;font-size:15px;font-weight:800;letter-spacing:-.2px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.dbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.dgallery{position:relative;background:#0e1013}
+.dgallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.dgallery .none{aspect-ratio:4/3;display:grid;place-items:center;color:#7b8290;font-size:13px;
+  background:repeating-linear-gradient(45deg,#1a1d22 0 10px,#16191d 10px 20px)}
+.dcount{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;
+  padding:3px 9px;border-radius:99px;backdrop-filter:blur(4px)}
+.ddots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:5px}
+.ddots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45)}
+.ddots i.on{background:#fff;width:16px;border-radius:99px}
+.dinfo{padding:16px 16px 4px}
+.dprice{font-size:26px;font-weight:800;color:var(--accent);letter-spacing:-1px;line-height:1}
+.dprice span{font-size:13px;color:var(--ink3);font-weight:600;margin-left:5px;letter-spacing:0}
+.dno{display:inline-block;margin-left:8px;background:#f1f2f5;color:var(--ink2);font-size:12px;font-weight:700;
+  padding:3px 9px;border-radius:8px;vertical-align:6px}
+.drows{margin-top:14px;border-top:1px solid var(--line)}
+.drow{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.drow .k{color:var(--ink3);flex:0 0 auto}
+.drow .v{color:var(--ink);text-align:right;font-weight:600;line-height:1.5}
+.dmap{display:flex;gap:8px;margin:14px 0 6px}
+.dmap a{flex:1;text-align:center;padding:11px;border-radius:11px;font-size:13px;font-weight:700;color:#fff;
+  text-decoration:none;background:#00a86b}
+.dmap a.baidu{background:#2b6cff}
+.dmap a.map{background:var(--ink)}
+.dfoot{flex:0 0 auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+.dfoot button{width:100%;background:var(--accent);color:#fff;border:none;border-radius:13px;padding:14px;
+  font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+.dfoot button.done{background:#12a06a}
+.dnote{font-size:11.5px;color:#b3b9c3;text-align:center;margin:8px 0 16px}
+.dotlabel{background:var(--accent);color:#fff;border-radius:99px;font-size:10.5px;font-weight:800;
+  padding:1px 6px;border:1.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.25);text-align:center;white-space:nowrap;
+  opacity:.92;line-height:16px}
+.dotlabel.mid{background:#f77c2a}
+.dotlabel.big{background:#c62828}
+.dotlabel.one{background:#8a939f;opacity:.85;transform:scale(.86)}
+.pin1{width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;border:2px solid #fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:9px;font-weight:800;line-height:14px;text-align:center;cursor:pointer}
+.pin1:hover{transform:scale(1.25);transition:.12s}
+footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
+@media(max-width:355px){.rooms{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">CHANGSHA · RENTAL</div>
+    <h1>长沙 · <b>空房直选</b></h1>
+    <div class="hstat">
+      <div><b id="s-houses">-</b><span>个小区房源</span></div>
+      <div><b id="s-rooms">-</b><span>间空房</span></div>
+      <div><b id="s-min">-</b><span>最低月租</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" placeholder="搜小区 / 地址 / 房号，例如 达美、星沙、五一" autocomplete="off">
+  </div>
+  <div class="pricerow">
+    <span class="pcur">¥</span>
+    <input id="pmin" type="number" inputmode="numeric" placeholder="最低" min="0">
+    <span class="dash">—</span>
+    <input id="pmax" type="number" inputmode="numeric" placeholder="最高" min="0">
+    <span class="punit">/月</span>
+  </div>
+  <div class="toolbar" id="filters"></div>
+  <div id="list"></div>
+  <div id="morewrap"></div>
+  <footer id="foot"></footer>
+</div>
+
+<div class="mapview" id="mapview">
+  <div id="map"></div>
+  <div class="maptop">
+    <button id="mapclose">← 返回</button>
+    <div class="radios" id="radios">
+      <span data-r="500">500m</span><span data-r="1000" class="on">1km</span><span data-r="2000">2km</span>
+    </div>
+  </div>
+  <div class="maphint" id="maphint">点任意位置 · 看这一带所有空房</div>
+  <div class="legend">
+    <div><i style="background:#8a939f"></i>1 套</div>
+    <div><i style="background:#f2402f"></i>2–9 套</div>
+    <div><i style="background:#f77c2a"></i>10–29 套</div>
+    <div><i style="background:#c62828"></i>30 套以上</div>
+  </div>
+  <div class="mapresult" id="mapresult"></div>
+</div>
+
+<div class="bar" id="bar"><div class="barin">
+  <div class="barinfo">已选 <b id="cnt">0</b> 间</div>
+  <button class="btn" id="go">生成看房清单</button>
+</div></div>
+
+<div class="sheet" id="sheet">
+  <div class="mask" data-close></div>
+  <div class="panel">
+    <h3>看房清单</h3>
+    <p class="sm">发给房东/中介，就说要看这几间</p>
+    <div id="selsum"></div>
+    <textarea id="txt" readonly></textarea>
+    <button class="btn" id="copy">复制清单</button>
+  </div>
+</div>
+
+<script src="assets/leaflet/leaflet.js"></script>
+<div class="detail" id="detail">
+  <div class="dhead">
+    <button onclick="closeDetail()">←</button>
+    <div class="dtitle" id="dtitle"></div>
+  </div>
+  <div class="dbody" id="dbody"></div>
+  <div class="dfoot"><button id="dpick">选这间</button></div>
+</div>
+
+<div class="lb" id="lb"><span class="x">×</span><img id="lbimg" alt=""></div>
+
+<script>
+let BUNDLE = {"u": "", "d": []};                 // 首屏用的内联数据（离线也能开）
+let DATA = BUNDLE.d;
+let UPDATED = BUNDLE.u;
+
+// 定时拉最新房态（线上部署时生效；本地 file:// 拉不到就自动忽略）
+let __ver = BUNDLE.u;
+async function pullLatest(silent){
+  try{
+    const r = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) return false;
+    const j = await r.json();
+    if(!j || !Array.isArray(j.d) || !j.d.length) return false;
+    if(j.u === __ver) return false;
+    __ver = j.u; BUNDLE = j; DATA = j.d; UPDATED = j.u;
+    render(true); syncBar();
+    if(!silent) flash('房态已更新到 ' + j.u);
+    return true;
+  }catch(e){ return false; }
+}
+function flash(msg){
+  let el = document.getElementById('toast');
+  if(!el){ el = document.createElement('div'); el.id='toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.className = 'on';
+  clearTimeout(window.__ft); window.__ft = setTimeout(()=>{ el.className=''; }, 2600);
+}
+const PICK = new Set();
+const PAGE = 12;
+let shown = PAGE;
+const F = { q:'', range:null, onlyPhoto:false, only:null };
+
+const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+const CHK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5.2 5L20 6.5"/></svg>';
+const RANGES = [['全部价格',null],['¥800 以下',[0,800]],['¥800-1200',[800,1200]],['¥1200-2000',[1200,2000]],['¥2000 以上',[2000,1e9]]];
+
+function amapUrl(h){
+  if(h.gcj) return 'https://uri.amap.com/marker?position='+h.gcj[0]+','+h.gcj[1]+'&name='+encodeURIComponent(h.name)+'&src=xiaomeng&callnative=1';
+  return 'https://uri.amap.com/search?keyword='+encodeURIComponent(h.geo)+'&city='+encodeURIComponent('长沙')+'&src=xiaomeng';
+}
+function curRange(){
+  const a = parseFloat(document.getElementById('pmin').value);
+  const b = parseFloat(document.getElementById('pmax').value);
+  const lo = isNaN(a)?null:a, hi = isNaN(b)?null:b;
+  if(lo===null && hi===null) return null;
+  return [lo===null?0:lo, hi===null?1e9:hi];
+}
+function matchRoom(r){
+  if(F.onlyPhoto && !r.photos.length) return false;
+  const rg = curRange();
+  if(!rg) return true;
+  if(!r.price) return false;
+  return r.price>=rg[0] && r.price<=rg[1];
+}
+function filtered(){
+  const q = F.q.trim().toLowerCase();
+  const out=[];
+  for(const h of DATA){
+    if(F.only && h.code !== F.only) continue;
+    if(q && !(h.name.toLowerCase().includes(q) || h.geo.toLowerCase().includes(q))) continue;
+    const rooms = h.rooms.filter(matchRoom);
+    if(!rooms.length) continue;
+    out.push({h, rooms});
+  }
+  return out;
+}
+function roomCard(h,r){
+  const k=h.code+'|'+r.no, sel=PICK.has(k);
+  const ph = r.photos.length ? `<img loading="lazy" src="${r.photos[0]}" alt="${r.no}">` : `<div class="ph none">暂无照片</div>`;
+  return `<div class="room ${sel?'sel':''}" data-k="${k}" data-c="${h.code}" data-n="${r.no}">
+    <div class="ph">${ph}<span class="tagNo">${r.no}</span>${r.photos.length>1?`<span class="cnt">${r.photos.length}张</span>`:''}</div>
+    <div class="body">
+      <div class="price ${r.price?'':'ask'}">${r.price?'¥'+r.price+'<small>/月</small>':'价格面议'}</div>
+      <div class="sub">${r.water?('水费'+r.water.replace('每月','/月')):'水费详询'}</div>
+    </div>
+    <div class="pick">${CHK}</div>
+  </div>`;
+}
+function render(reset){
+  const list = filtered();
+  if(reset) shown = PAGE;
+  const slice = list.slice(0, shown);
+  let rooms=0, min=Infinity;
+  DATA.forEach(h=>h.rooms.forEach(r=>{ if(r.price && r.price>0) min=Math.min(min,r.price); }));
+  const html = slice.map(({h,rooms:rs},i)=>{
+    rs.forEach(r=>{rooms++;});
+    const pr = rs.filter(r=>r.price).map(r=>r.price);
+    const range = pr.length ? (Math.min(...pr)===Math.max(...pr)?'¥'+Math.min(...pr):'¥'+Math.min(...pr)+'–'+Math.max(...pr)) : '面议';
+    return `<section class="house">
+      <div class="hhead">
+        <div class="htxt">
+          <div class="htitle">${h.name}</div>
+          <div class="hsub">${rs.length} 间可选 · ${range}/月<span class="hgeo"> · ${esc(h.addr || h.geo)}</span></div>
+        </div>
+        <a class="maplink" href="${amapUrl(h)}" target="_blank" rel="noopener">${PIN}位置</a>
+      </div>
+      <div class="rooms ${rs.length===1?'solo':''}">${rs.map(r=>roomCard(h,r)).join('')}</div>
+    </section>`;
+  }).join('');
+  document.getElementById('list').innerHTML = html || '<div class="empty">没搜到符合条件的房子，换个小区名或价格试试</div>';
+  const total = list.reduce((a,x)=>a+x.rooms.length,0);
+  document.getElementById('s-houses').textContent = list.length;
+  document.getElementById('s-rooms').textContent = total;
+  document.getElementById('s-min').textContent = min===Infinity?'-':'¥'+min;
+  document.getElementById('foot').innerHTML = '房态更新于 <b>'+UPDATED+'</b> · 共 '+DATA.length+' 个房源 · 每分钟自动同步<br>以实际看房为准';
+  document.getElementById('morewrap').innerHTML = list.length>shown
+    ? `<button class="more" id="more">加载更多（还有 ${list.length-shown} 个房源）</button>` : '';
+  const m = document.getElementById('more');
+  if(m) m.onclick = ()=>{ shown += PAGE*2; render(false); };
+  bind();
+}
+function markLoaded(){
+  document.querySelectorAll('.ph img').forEach(img=>{
+    const done = ()=>img.parentElement.classList.add('done');
+    if(img.complete && img.naturalWidth>0) done(); else img.addEventListener('load', done, {once:true});
+  });
+}
+function bind(){
+  markLoaded();
+  document.querySelectorAll('.room').forEach(el=>{
+    el.onclick = (e)=>{
+      const k=el.dataset.k;
+      if(e.target.closest('.ph') && !e.target.closest('.tagNo')){ openRoomDetail(el.dataset.c, el.dataset.n); return; }
+      PICK.has(k)?PICK.delete(k):PICK.add(k);
+      el.classList.toggle('sel'); syncBar();
+    };
+  });
+}
+function syncBar(){
+  document.getElementById('cnt').textContent = PICK.size;
+  document.getElementById('bar').classList.toggle('on', PICK.size>0);
+}
+function openLb(el){
+  const h = DATA.find(x=>x.code===el.dataset.c);
+  const r = h && h.rooms.find(x=>x.no===el.dataset.n);
+  if(!r || !r.photos.length) return;
+  let i=0; const lb=document.getElementById('lb'), img=document.getElementById('lbimg');
+  img.src=r.photos[0]; lb.classList.add('on');
+  img.onclick=(e)=>{e.stopPropagation(); i=(i+1)%r.photos.length; img.src=r.photos[i];};
+  lb.onclick=()=>lb.classList.remove('on');
+}
+function sameRange(rg){
+  const cur = curRange();
+  if(!rg && !cur) return true;
+  if(!rg || !cur) return false;
+  return rg[0]===cur[0] && rg[1]===cur[1];
+}
+function buildFilters(){
+  document.getElementById('filters').innerHTML =
+    `<span class="chip mapchip" id="mapbtn">🗺 地图找房</span>`
+    + RANGES.map((r,i)=>`<span class="chip ${sameRange(r[1])?'on':''}" data-r="${i}">${r[0]}</span>`).join('')
+    + `<span class="chip ${F.onlyPhoto?'on':''}" data-p="1">只看有照片</span>`
+    + (F.only ? `<span class="chip on" data-unonly="1">只看 ${(DATA.find(x=>x.code===F.only)||{}).name||''} ×</span>` : '')
+    + `<span class="chip" data-clear="1">清空已选</span>`;
+  document.querySelectorAll('#filters .chip').forEach(el=>{
+    el.onclick=()=>{
+      if(el.id === 'mapbtn'){ openMap(); return; }
+      if(el.dataset.clear){ PICK.clear(); syncBar(); render(true); return; }
+      if(el.dataset.unonly){ F.only=null; buildFilters(); render(true); return; }
+      if(el.dataset.p){ F.onlyPhoto=!F.onlyPhoto; }
+      if(el.dataset.r!==undefined){
+        const rg = RANGES[+el.dataset.r][1];
+        document.getElementById('pmin').value = rg? rg[0] : '';
+        document.getElementById('pmax').value = (rg && rg[1] < 1e9) ? rg[1] : '';
+      }
+      buildFilters(); render(true);
+    };
+  });
+}
+let tp=null;
+['pmin','pmax'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{
+    clearTimeout(tp); tp=setTimeout(()=>{ buildFilters(); render(true); }, 260);
+  });
+});
+let t=null;
+document.getElementById('q').addEventListener('input', e=>{
+  clearTimeout(t); t=setTimeout(()=>{ F.q=e.target.value; render(true); }, 220);
+});
+document.getElementById('go').onclick = ()=>{
+  const rows=[]; let total=0; const lines=['您好，我想看这几间房：'];
+  DATA.forEach(h=>h.rooms.forEach(r=>{
+    if(!PICK.has(h.code+'|'+r.no)) return;
+    rows.push(`<div class="selrow"><span>${h.name.slice(0,16)} · ${r.no}</span><b>${r.price?'¥'+r.price:'面议'}</b></div>`);
+    lines.push(`· ${h.name} ${r.no}（${r.price?'¥'+r.price+'/月':'价格面议'}${r.water?'，水费'+r.water.replace('每月','/月'):''}）`);
+    if(r.price) total+=r.price;
+  }));
+  if(total) lines.push(`合计：¥${total}/月`);
+  lines.push('', '我这边方便的时间：');
+  document.getElementById('selsum').innerHTML=rows.join('');
+  document.getElementById('txt').value=lines.join('\n');
+  document.getElementById('sheet').classList.add('on');
+};
+document.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>document.getElementById('sheet').classList.remove('on'));
+document.getElementById('copy').onclick = async ()=>{
+  const t=document.getElementById('txt');
+  try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
+  const b=document.getElementById('copy'); b.textContent='已复制 ✓'; setTimeout(()=>b.textContent='复制清单',1500);
+};
+
+
+
+// ---------------- 房间详情 ----------------
+let dState = null;
+function openRoomDetail(code, no){
+  const h = DATA.find(x=>x.code===code);
+  if(!h){ return; }
+  const r = h.rooms.find(x=>x.no===no);
+  if(!r){ return; }
+  dState = {h, r, i:0};
+  document.getElementById('dtitle').textContent = h.name;
+  const g = h.gcj || [112.9823,28.1945];
+  const bd = h.bd || g;
+  const amap = `https://uri.amap.com/marker?position=${g[0]},${g[1]}&name=${encodeURIComponent(h.name)}&src=xiaomeng&callnative=1`;
+  const bmap = `https://api.map.baidu.com/marker?location=${bd[1].toFixed(6)},${bd[0].toFixed(6)}&title=${encodeURIComponent(h.name)}&content=${encodeURIComponent(r.no)}&output=html&src=webapp&coord_type=bd09ll`;
+  const photos = r.photos && r.photos.length ? r.photos : [];
+  const gal = photos.length
+    ? `<img id="dimg" src="${photos[0]}" alt="">
+       <div class="ddots">${photos.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</div>
+       ${photos.length>1?`<div class="dcount">1/${photos.length}</div>`:''}`
+    : `<div class="none">这间暂时没有照片</div>`;
+  document.getElementById('dbody').innerHTML = `
+    <div class="dgallery" id="dgal">${gal}</div>
+    <div class="dinfo">
+      <div class="dprice">${r.price?'¥'+r.price:'面议'}<span>/月</span><span class="dno">${esc(r.no)}</span></div>
+      <div class="drows">
+        <div class="drow"><span class="k">楼栋</span><span class="v">${esc(h.name)}</span></div>
+        <div class="drow"><span class="k">水费</span><span class="v">${r.water?r.water.replace('每月','/月'):'详询'}</span></div>
+        <div class="drow"><span class="k">同套房源</span><span class="v">${h.rooms.length} 间可选</span></div>
+        <div class="drow"><span class="k">位置</span><span class="v">${esc(h.addr || h.geo)}</span></div>
+      </div>
+      <div class="dmap">
+        <a class="map" href="#map" onclick="openMapAt('${code}');return false;">地图上看</a>
+        <a href="${amap}" target="_blank" rel="noopener">高德导航</a>
+        <a class="baidu" href="${bmap}" target="_blank" rel="noopener">百度地图</a>
+      </div>
+      <div class="dnote">房态为抓取时的快照 · 以实际看房为准</div>
+    </div>`;
+  if(photos.length > 1){
+    const img = document.getElementById('dimg');
+    img.onclick = ()=>{
+      dState.i = (dState.i+1) % photos.length;
+      img.src = photos[dState.i];
+      document.querySelector('.dcount').textContent = (dState.i+1)+'/'+photos.length;
+      document.querySelectorAll('.ddots i').forEach((d,k)=>d.classList.toggle('on', k===dState.i));
+    };
+  }
+  const btn = document.getElementById('dpick');
+  const picked = PICK.has(code+'|'+no);
+  btn.textContent = picked ? '已加入清单 ✓' : '选这间';
+  btn.className = picked ? 'done' : '';
+  btn.onclick = ()=>{
+    PICK.add(code+'|'+no);
+    btn.textContent = '已加入清单 ✓'; btn.className = 'done';
+    syncBar();
+  };
+  document.getElementById('detail').classList.add('on');
+  document.getElementById('dbody').scrollTop = 0;
+}
+function closeDetail(){
+  document.getElementById('detail').classList.remove('on');
+  if(map && document.getElementById('mapresult').classList.contains('on')) drawClusters();
+}
+function openMapAt(code){
+  const h = DATA.find(x=>x.code===code);
+  if(!h || !h.gcj) return;
+  closeDetail();
+  document.getElementById('mapview').classList.add('on');
+  initMap();
+  setTimeout(()=>{
+    map.invalidateSize();
+    map.setView([h.gcj[1], h.gcj[0]], 17, {animate:false});
+    drawClusters();
+  }, 80);
+}
+
+// ---------------- 地图找房 ----------------
+let map=null, mapRadius=1000, clusterLayer=null, dotLayer=null, circleLayer=null, lastPt=null;
+const PT = DATA.filter(h=>h.gcj && h.gcj[0]>112.5 && h.gcj[0]<113.5 && h.gcj[1]>27.9 && h.gcj[1]<28.6);
+
+function distM(la1,lo1,la2,lo2){
+  const R=6371000, r=Math.PI/180;
+  const dLa=(la2-la1)*r, dLo=(lo2-lo1)*r;
+  const a=Math.sin(dLa/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function cellSize(z){
+  if(z<=11) return 0.06; if(z<=12) return 0.03; if(z<=13) return 0.015;
+  if(z<=14) return 0.008; if(z<=15) return 0.004; if(z<=16) return 0.002; return 0.001;
+}
+function initMap(){
+  if(map) return;
+  map = L.map('map',{zoomControl:true, attributionControl:false, zoomControl:false})
+         .setView([28.1945,112.9823], 12);
+  L.control.zoom({position:'topright'}).addTo(map);
+  const zc = document.querySelector('.leaflet-top.leaflet-right');
+  if(zc) zc.style.top = '64px';
+  L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
+    {subdomains:'1234', maxZoom:18}).addTo(map);
+  clusterLayer = L.layerGroup().addTo(map);
+  circleLayer = L.layerGroup().addTo(map);
+  drawClusters();
+  map.on('zoomend', drawClusters);
+  // 打开地图时把自己「我的位置」那一点当作地图中心（不是用户真实位置）
+  map.on('click', e=>{ lastPt = e.latlng; showNear(e.latlng.lat, e.latlng.lng); });
+}
+function drawClusters(){
+  if(!map) return;
+  clusterLayer.clearLayers();
+  const z = map.getZoom();
+  if(z >= 15){
+    // 街区级：每个房源一个点，直接可点
+    PT.forEach(h=>{
+      const icon = L.divIcon({className:'', html:`<div class="pin1">${h.rooms.length}</div>`, iconSize:null, iconAnchor:[9,9]});
+      const m = L.marker([h.gcj[1], h.gcj[0]], {icon, keyboard:false}).addTo(clusterLayer);
+      m.on('click', ev=>{ L.DomEvent.stopPropagation(ev); lastPt=null; showHouse(h, null); });
+    });
+    return;
+  }
+  let step = cellSize(z);
+  let cells = null, maxN = 1;
+  for(let guard=0; guard<7; guard++){
+    const c2={};
+    PT.forEach(h=>{
+      const k=Math.round(h.gcj[1]/step)+','+Math.round(h.gcj[0]/step);
+      const c = c2[k] = c2[k] || {lat:0,lng:0,n:0,hs:[]};
+      c.lat+=h.gcj[1]; c.lng+=h.gcj[0]; c.n++; c.hs.push(h);
+    });
+    cells = c2;
+    const keys = Object.keys(cells);
+    if(keys.length <= 240) break;
+    step *= 1.75;
+  }
+  Object.values(cells).forEach(c=>{
+    c.lat/=c.n; c.lng/=c.n;
+    maxN = Math.max(maxN, c.n);
+    const cls = c.n===1 ? 'dotlabel one' : c.n<10 ? 'dotlabel' : c.n<30 ? 'dotlabel mid' : 'dotlabel big';
+    const txt = c.n===1 ? (c.hs[0].rooms.length+'间') : (c.n+'套');
+    const icon = L.divIcon({className:'', html:`<div class="${cls}">${txt}</div>`, iconSize:null});
+    const m = L.marker([c.lat,c.lng],{icon, keyboard:false}).addTo(clusterLayer);
+    m.on('click', ev=>{
+      L.DomEvent.stopPropagation(ev);
+      if(c.n===1){ lastPt=null; showHouse(c.hs[0], null); return; }
+      map.setView([c.lat,c.lng], Math.min(map.getZoom()+2, 17), {animate:true});
+      const hint = document.getElementById('maphint');
+      hint.textContent = `这一片 ${c.n} 个房源 · 放大看具体哪栋`;
+      clearTimeout(window.__hintT);
+      window.__hintT = setTimeout(()=>{ hint.textContent = '点任意位置 · 看这一带所有空房'; }, 3200);
+      L.circle([c.lat,c.lng],{radius:120,color:'#f2402f',weight:2,fillOpacity:0}).addTo(circleLayer);
+    });
+  });
+}
+function esc(s){ return String(s||'').replace(/[<>&"]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); }
+function closeSheet(){ document.getElementById('mapresult').classList.remove('on'); }
+
+function showHouse(h, d){
+  const rooms = h.rooms.map(r=>{
+    const ph = r.photos.length ? `<img class="ph2" loading="lazy" src="${r.photos[0]}" alt="">`
+                               : `<div class="ph2 none">无图</div>`;
+    return `<div class="mroom" onclick="openRoomDetail('${h.code}','${esc(r.no)}')">${ph}
+      <div class="info"><div class="rno">${esc(r.no)} <span style="font-size:10.5px;color:#9aa1ad;font-weight:400">看详情 ›</span></div>
+        <div class="rsub">${r.water?('水费'+r.water.replace('每月','/月')):'水费详询'}</div></div>
+      <div class="rprice">${r.price?'¥'+r.price:'面议'}</div>
+      <button onclick="event.stopPropagation();pickRoom('${h.code}','${esc(r.no)}')">+ 选</button></div>`;
+  }).join('');
+  const pr = h.rooms.filter(r=>r.price).map(r=>r.price);
+  const rg = pr.length ? (Math.min(...pr)===Math.max(...pr)?'¥'+Math.min(...pr):'¥'+Math.min(...pr)+'–'+Math.max(...pr)) : '面议';
+  const g = h.gcj;
+  const amap = `https://uri.amap.com/marker?position=${g[0]},${g[1]}&name=${encodeURIComponent(h.name)}&src=xiaomeng&callnative=1`;
+  const bd = h.bd || [g[0], g[1]];
+  const bmap = `https://api.map.baidu.com/marker?location=${bd[1].toFixed(6)},${bd[0].toFixed(6)}&title=${encodeURIComponent(h.name)}&content=${encodeURIComponent('空房 '+h.rooms.length+' 间')}&output=html&src=webapp&coord_type=bd09ll`;
+  document.getElementById('mapresult').innerHTML = `
+    <div class="msheet"><div class="mgrab"></div>
+      <div class="mtitle"><div>
+        <b>${esc(h.name)}</b>
+        <div class="mh">${h.rooms.length} 间空房 · ${rg}/月${d!=null?' · 距此约 '+Math.round(d)+' 米':''}</div>
+      </div><button class="mclose" onclick="closeSheet()">✕</button></div>
+    </div>
+    <div class="mrooms">${rooms}</div>
+    <div class="mnav"><a class="amap" href="${amap}" target="_blank" rel="noopener">高德导航</a>
+      <a class="baidu" href="${bmap}" target="_blank" rel="noopener">百度地图</a></div>`;
+  document.getElementById('mapresult').classList.add('on');
+  document.getElementById('mapresult').scrollTop = 0;
+}
+function showNear(lat,lng){
+  const hs = PT.map(h=>({h, d:distM(lat,lng,h.gcj[1],h.gcj[0])}))
+               .filter(x=>x.d<=mapRadius).sort((a,b)=>a.d-b.d);
+  circleLayer.clearLayers();
+  L.circle([lat,lng],{radius:mapRadius,color:'#f2402f',weight:1.5,fillColor:'#f2402f',fillOpacity:.06}).addTo(circleLayer);
+  L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div style="width:14px;height:14px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4)"></div>',iconSize:null}),keyboard:false}).addTo(circleLayer);
+  if(!hs.length){
+    document.getElementById('mapresult').innerHTML =
+      `<div class="msheet"><div class="mgrab"></div><div class="mtitle"><div><b>这一带暂时没房</b>
+        <div class="mh">${mapRadius>=2000?'2 公里':mapRadius+' 米'}内 0 间</div></div>
+        <button class="mclose" onclick="closeSheet()">✕</button></div></div>`;
+    document.getElementById('mapresult').classList.add('on');
+    return;
+  }
+  const total = hs.reduce((a,x)=>a+x.h.rooms.length,0);
+  const rows = hs.slice(0,50).map(x=>{
+    const h=x.h, pr=h.rooms.filter(r=>r.price).map(r=>r.price);
+    const rg = pr.length ? (Math.min(...pr)===Math.max(...pr)?'¥'+Math.min(...pr):'¥'+Math.min(...pr)+'–'+Math.max(...pr)) : '面议';
+    return `<div class="nearrow"><div class="nn">${esc(h.name)}
+      <div class="nd">${h.rooms.length} 间空房 · ${rg}/月 · 约 ${Math.round(x.d)} 米</div></div>
+      <button onclick="jumpHouse('${h.code}')">看这栋</button></div>`;
+  }).join('');
+  document.getElementById('mapresult').innerHTML = `
+    <div class="msheet"><div class="mgrab"></div>
+      <div class="mtitle"><div><b>${mapRadius>=2000?'2 公里':mapRadius+' 米'}内 ${hs.length} 个房源</b>
+        <div class="mh">共 ${total} 间空房${hs.length>50?'（只列最近 50 个）':''}</div></div>
+        <button class="mclose" onclick="closeSheet()">✕</button></div></div>
+    <div class="nearlist">${rows}</div>`;
+  document.getElementById('mapresult').classList.add('on');
+  document.getElementById('mapresult').scrollTop = 0;
+}
+function jumpHouse(code){
+  closeMap();
+  F.only = code; buildFilters(); render(true); window.scrollTo(0,0);
+}
+function pickRoom(code, no){
+  PICK.add(code+'|'+no);
+  F.only = code; buildFilters(); render(true); syncBar();
+  closeMap(); window.scrollTo(0,0);
+}
+function openMap(){
+  document.getElementById('mapview').classList.add('on');
+  initMap();
+  setTimeout(()=>{ map.invalidateSize(); drawClusters(); }, 80);
+}
+function closeMap(){
+  document.getElementById('mapview').classList.remove('on');
+  closeSheet();
+}
+
+document.getElementById('mapclose').onclick = closeMap;
+document.querySelectorAll('#radios span').forEach(el=>{
+  el.onclick=()=>{
+    document.querySelectorAll('#radios span').forEach(x=>x.classList.remove('on'));
+    el.classList.add('on'); mapRadius = +el.dataset.r;
+    document.getElementById('maphint').textContent =
+      (mapRadius>=2000?'2 公里':mapRadius+' 米')+'内 —— 点地图换位置';
+    if(lastPt) showNear(lastPt.lat, lastPt.lng);
+  };
+});
+
+Object.assign(window,{closeSheet,closeMap,jumpHouse,pickRoom,showHouse,openRoomDetail,closeDetail,openMapAt});
+buildFilters(); render(true); syncBar();
+if(!DATA || !DATA.length){ pullLatest(true); }
+setInterval(()=>pullLatest(true), 60000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullLatest(true); });
+</script>
+</body>
+</html>
