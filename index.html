@@ -323,7 +323,13 @@ const F = { q:'', range:null, onlyPhoto:false, only:null };
 
 const CDN = 'http://cdns.showoh.com/';
 const IMGQ = '?x-oss-process=image/auto-orient,1/resize,w_900,h_2000/quality,q_100/format,jpg';
-function purl(u){ return /^https?:/.test(u) ? u : CDN + u + IMGQ; }
+// 线上版用仓库里的 img/xxx.webp（https 可用）；本地没有就退回源站
+const USE_LOCAL_IMG = location.protocol === 'https:' || !!window.__localimg;
+function purl(u){
+  if(/^https?:/.test(u)) return u;
+  const base = u.replace(/\.(jpe?g|png)$/i, '');
+  return USE_LOCAL_IMG ? ('img/' + base + '.webp') : (CDN + u + IMGQ);
+}
 const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
 const CHK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5.2 5L20 6.5"/></svg>';
 const RANGES = [['全部价格',null],['¥800 以下',[0,800]],['¥800-1200',[800,1200]],['¥1200-2000',[1200,2000]],['¥2000 以上',[2000,1e9]]];
@@ -406,7 +412,9 @@ function render(reset){
 function markLoaded(){
   document.querySelectorAll('.ph img').forEach(img=>{
     const done = ()=>img.parentElement.classList.add('done');
-    if(img.complete && img.naturalWidth>0) done(); else img.addEventListener('load', done, {once:true});
+    const fail = ()=>{ const b=img.parentElement; b.classList.add('none'); b.innerHTML='<span style="font-size:11px;color:#b6bcc7">暂无照片</span>'; };
+    if(img.complete && img.naturalWidth>0) done();
+    else { img.addEventListener('load', done, {once:true}); img.addEventListener('error', fail, {once:true}); }
   });
 }
 function bind(){

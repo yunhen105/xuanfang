@@ -1,0 +1,36 @@
+name: fetch-images
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/20 * * * *'
+  push:
+    paths:
+      - 'data.json'
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --quiet pillow
+      - name: fetch batch
+        run: python scripts/fetch_images.py
+        env:
+          BATCH: '600'
+      - name: commit
+        run: |
+          git config user.name "img-bot"
+          git config user.email "img-bot@users.noreply.github.com"
+          git add img || true
+          if git diff --cached --quiet; then echo "no changes"; else
+            git commit -m "images $(date -u +%FT%TZ)"
+            git push
+          fi
