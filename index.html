@@ -321,6 +321,9 @@ const PAGE = 12;
 let shown = PAGE;
 const F = { q:'', range:null, onlyPhoto:false, only:null };
 
+const CDN = 'http://cdns.showoh.com/';
+const IMGQ = '?x-oss-process=image/auto-orient,1/resize,w_900,h_2000/quality,q_100/format,jpg';
+function purl(u){ return /^https?:/.test(u) ? u : CDN + u + IMGQ; }
 const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
 const CHK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5.2 5L20 6.5"/></svg>';
 const RANGES = [['全部价格',null],['¥800 以下',[0,800]],['¥800-1200',[800,1200]],['¥1200-2000',[1200,2000]],['¥2000 以上',[2000,1e9]]];
@@ -357,7 +360,7 @@ function filtered(){
 }
 function roomCard(h,r){
   const k=h.code+'|'+r.no, sel=PICK.has(k);
-  const ph = r.photos.length ? `<img loading="lazy" src="${r.photos[0]}" alt="${r.no}">` : `<div class="ph none">暂无照片</div>`;
+  const ph = r.photos.length ? `<img loading="lazy" src="${purl(r.photos[0])}" alt="${r.no}">` : `<div class="ph none">暂无照片</div>`;
   return `<div class="room ${sel?'sel':''}" data-k="${k}" data-c="${h.code}" data-n="${r.no}">
     <div class="ph">${ph}<span class="tagNo">${r.no}</span>${r.photos.length>1?`<span class="cnt">${r.photos.length}张</span>`:''}</div>
     <div class="body">
@@ -426,8 +429,8 @@ function openLb(el){
   const r = h && h.rooms.find(x=>x.no===el.dataset.n);
   if(!r || !r.photos.length) return;
   let i=0; const lb=document.getElementById('lb'), img=document.getElementById('lbimg');
-  img.src=r.photos[0]; lb.classList.add('on');
-  img.onclick=(e)=>{e.stopPropagation(); i=(i+1)%r.photos.length; img.src=r.photos[i];};
+  img.src=purl(r.photos[0]); lb.classList.add('on');
+  img.onclick=(e)=>{e.stopPropagation(); i=(i+1)%r.photos.length; img.src=purl(r.photos[i]);};
   lb.onclick=()=>lb.classList.remove('on');
 }
 function sameRange(rg){
@@ -506,7 +509,7 @@ function openRoomDetail(code, no){
   const bmap = `https://api.map.baidu.com/marker?location=${bd[1].toFixed(6)},${bd[0].toFixed(6)}&title=${encodeURIComponent(h.name)}&content=${encodeURIComponent(r.no)}&output=html&src=webapp&coord_type=bd09ll`;
   const photos = r.photos && r.photos.length ? r.photos : [];
   const gal = photos.length
-    ? `<img id="dimg" src="${photos[0]}" alt="">
+    ? `<img id="dimg" src="${purl(photos[0])}" alt="">
        <div class="ddots">${photos.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</div>
        ${photos.length>1?`<div class="dcount">1/${photos.length}</div>`:''}`
     : `<div class="none">这间暂时没有照片</div>`;
@@ -531,7 +534,7 @@ function openRoomDetail(code, no){
     const img = document.getElementById('dimg');
     img.onclick = ()=>{
       dState.i = (dState.i+1) % photos.length;
-      img.src = photos[dState.i];
+      img.src = purl(photos[dState.i]);
       document.querySelector('.dcount').textContent = (dState.i+1)+'/'+photos.length;
       document.querySelectorAll('.ddots i').forEach((d,k)=>d.classList.toggle('on', k===dState.i));
     };
@@ -646,7 +649,7 @@ function closeSheet(){ document.getElementById('mapresult').classList.remove('on
 
 function showHouse(h, d){
   const rooms = h.rooms.map(r=>{
-    const ph = r.photos.length ? `<img class="ph2" loading="lazy" src="${r.photos[0]}" alt="">`
+    const ph = r.photos.length ? `<img class="ph2" loading="lazy" src="${purl(r.photos[0])}" alt="">`
                                : `<div class="ph2 none">无图</div>`;
     return `<div class="mroom" onclick="openRoomDetail('${h.code}','${esc(r.no)}')">${ph}
       <div class="info"><div class="rno">${esc(r.no)} <span style="font-size:10.5px;color:#9aa1ad;font-weight:400">看详情 ›</span></div>
