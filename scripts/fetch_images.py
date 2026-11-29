@@ -14,13 +14,15 @@ os.makedirs(IMG, exist_ok=True)
 data = json.load(open(os.path.join(ROOT, 'data.json'), encoding='utf-8'))
 
 names = []
+_seen = set()
 for h in data['d']:
-    for r in h['rooms']:
+    for r in h.get('rooms', []):
         for p in r.get('photos', []):
             if p.startswith('http'):
                 m = re.search(r'/([^/]+?\.(?:jpg|jpeg|png))\?', p)
                 p = m.group(1) if m else ''
-            if p and p not in names:
+            if p and p not in _seen:
+                _seen.add(p)
                 names.append(p)
 
 existing = set(os.listdir(IMG))
