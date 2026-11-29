@@ -8,10 +8,6 @@ on:
     paths:
       - 'data.json'
 
-concurrency:
-  group: fetch-images
-  cancel-in-progress: false
-
 permissions:
   contents: write
 
@@ -28,7 +24,7 @@ jobs:
       - name: fetch batch
         run: python scripts/fetch_images.py
         env:
-          BATCH: '4000'
+          BATCH: '8000'
       - name: commit
         run: |
           git config user.name "img-bot"
