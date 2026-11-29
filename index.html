@@ -328,7 +328,7 @@ function gateCheck(){
 }
 async function pullLatest(silent){
   try{
-    const r = await fetch(withKey('data.json?t=' + Date.now()), {cache:'no-store'});
+    const r = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
     if(!r.ok) return false;
     const j = await r.json();
     if(!j || !Array.isArray(j.d) || !j.d.length) return false;
