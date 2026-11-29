@@ -314,6 +314,7 @@ function withKey(u){
 function decryptBundle(json){
   if(!json || json.enc !== 1) return json;
   const k = getKey();
+  window.__dbg = (window.__dbg||'') + '|enc:'+ (json.ct||'').length;
   if(!k) throw new Error('nokey');
   const raw = CryptoJS.AES.decrypt(json.ct, CryptoJS.SHA256(k).toString());
   const txt = raw.toString(CryptoJS.enc.Utf8);
@@ -331,7 +332,7 @@ async function pullLatest(silent){
     render(true); syncBar();
     if(!silent) flash('房态已更新到 ' + j.u);
     return true;
-  }catch(e){ return false; }
+  }catch(e){ window.__pullErr = e.message; return false; }
 }
 function flash(msg){
   let el = document.getElementById('toast');
