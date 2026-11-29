@@ -28,21 +28,28 @@ todo = [n for n in names if n.rsplit('.', 1)[0] + '.webp' not in existing]
 print(f'总照片 {len(names)}，已有 {len(existing)}，本次待抓 {len(todo)}', flush=True)
 
 from PIL import Image
+from concurrent.futures import ThreadPoolExecutor
 import io
 
-done = 0
-for n in todo[:BATCH]:
+
+def one(n):
     out = os.path.join(IMG, n.rsplit('.', 1)[0] + '.webp')
     try:
-        raw = urllib.request.urlopen(CDN + n + Q, timeout=30).read()
+        raw = urllib.request.urlopen(CDN + n + Q, timeout=12).read()
         im = Image.open(io.BytesIO(raw)).convert('RGB')
         w, h = im.size
         if w > 420:
-            im = im.resize((420, int(h * 420 / w)), Image.LANCZOS)
+            im = im.resize((420, max(1, int(h * 420 / w))), Image.LANCZOS)
         if im.size[1] > 560:
             im = im.crop((0, 0, im.size[0], 560))
         im.save(out, 'WEBP', quality=58, method=4)
-        done += 1
-    except Exception as e:
-        print('skip', n, e.__class__.__name__, flush=True)
-print(f'本次完成 {done}', flush=True)
+        return True
+    except Exception:
+        return False
+
+
+done = 0
+with ThreadPoolExecutor(10) as ex:
+    for ok in ex.map(one, todo[:BATCH]):
+        done += 1 if ok else 0
+print(f'本次完成 {done} / {min(BATCH, len(todo))}', flush=True)
