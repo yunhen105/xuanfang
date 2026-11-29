@@ -65,6 +65,10 @@ h1 b{color:#ff7a63}
 .room.sel{border-color:var(--accent);background:#fff6f5;box-shadow:0 4px 16px rgba(242,64,47,.16)}
 .ph{position:relative;aspect-ratio:4/3;background:#eceef2;overflow:hidden}
 .ph img{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1}
+.mini{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;position:relative;z-index:1}
+.mini::-webkit-scrollbar{display:none}
+.mini img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
 .ph::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#eef0f4 25%,#f7f8fa 37%,#eef0f4 63%);
   background-size:400% 100%;animation:shimmer 1.3s infinite;z-index:0}
 .ph.done::before{display:none}
@@ -211,9 +215,15 @@ textarea{width:100%;height:108px;border:1px solid var(--line);border-radius:12px
   text-overflow:ellipsis;white-space:nowrap}
 .dbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
 .dgallery{position:relative;background:#0e1013}
-.dgallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.dgallery .track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.dgallery .track::-webkit-scrollbar{display:none}
+.dgallery .track img{flex:0 0 100%;width:100%;aspect-ratio:4/3;object-fit:cover;display:block;
+  scroll-snap-align:center;scroll-snap-stop:always}
 .dgallery .none{aspect-ratio:4/3;display:grid;place-items:center;color:#7b8290;font-size:13px;
   background:repeating-linear-gradient(45deg,#1a1d22 0 10px,#16191d 10px 20px)}
+.dimgs{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;
+  padding:3px 9px;border-radius:99px;backdrop-filter:blur(4px)}
 .dcount{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;
   padding:3px 9px;border-radius:99px;backdrop-filter:blur(4px)}
 .ddots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:5px}
@@ -456,7 +466,11 @@ function filtered(){
 }
 function roomCard(h,r){
   const k=h.code+'|'+r.no, sel=PICK.has(k);
-  const ph = r.photos.length ? `<img loading="lazy" src="${purl(r.photos[0])}" alt="${r.no}">` : `<div class="ph none">暂无照片</div>`;
+  const ph = r.photos.length
+    ? (r.photos.length>1
+        ? `<div class="mini">${r.photos.map(p=>`<img loading="lazy" src="${purl(p)}" alt="${r.no}">`).join('')}</div>`
+        : `<img loading="lazy" src="${purl(r.photos[0])}" alt="${r.no}">`)
+    : `<div class="ph none">暂无照片</div>`;
   return `<div class="room ${sel?'sel':''}" data-k="${k}" data-c="${h.code}" data-n="${r.no}">
     <div class="ph">${ph}<span class="tagNo">${r.no}</span>${r.photos.length>1?`<span class="cnt">${r.photos.length}张</span>`:''}</div>
     <div class="body">
@@ -512,7 +526,8 @@ function bind(){
   document.querySelectorAll('.room').forEach(el=>{
     el.onclick = (e)=>{
       const k=el.dataset.k;
-      if(e.target.closest('.ph') && !e.target.closest('.tagNo')){ openRoomDetail(el.dataset.c, el.dataset.n); return; }
+      if(e.target.closest('.tagNo')) return;
+      if(e.target.closest('.ph')){ openRoomDetail(el.dataset.c, el.dataset.n); return; }
       PICK.has(k)?PICK.delete(k):PICK.add(k);
       el.classList.toggle('sel'); syncBar();
     };
@@ -607,9 +622,9 @@ function openRoomDetail(code, no){
   const bmap = `https://api.map.baidu.com/marker?location=${bd[1].toFixed(6)},${bd[0].toFixed(6)}&title=${encodeURIComponent(h.name)}&content=${encodeURIComponent(r.no)}&output=html&src=webapp&coord_type=bd09ll`;
   const photos = r.photos && r.photos.length ? r.photos : [];
   const gal = photos.length
-    ? `<img id="dimg" src="${purl(photos[0])}" alt="">
+    ? `<div class="track" id="dtrack">${photos.map((p,i)=>`<img src="${purl(p)}" alt="${i+1}" loading="${i?'lazy':'eager'}">`).join('')}</div>
        <div class="ddots">${photos.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</div>
-       ${photos.length>1?`<div class="dcount">1/${photos.length}</div>`:''}`
+       ${photos.length>1?`<div class="dcount" id="dcount">1/${photos.length}</div>`:''}`
     : `<div class="none">这间暂时没有照片</div>`;
   document.getElementById('dbody').innerHTML = `
     <div class="dgallery" id="dgal">${gal}</div>
@@ -629,13 +644,17 @@ function openRoomDetail(code, no){
       <div class="dnote">房态为抓取时的快照 · 以实际看房为准</div>
     </div>`;
   if(photos.length > 1){
-    const img = document.getElementById('dimg');
-    img.onclick = ()=>{
-      dState.i = (dState.i+1) % photos.length;
-      img.src = purl(photos[dState.i]);
-      document.querySelector('.dcount').textContent = (dState.i+1)+'/'+photos.length;
-      document.querySelectorAll('.ddots i').forEach((d,k)=>d.classList.toggle('on', k===dState.i));
+    const track = document.getElementById('dtrack');
+    const cnt = document.getElementById('dcount');
+    const dots = document.querySelectorAll('.ddots i');
+    const sync = ()=>{
+      const i = Math.round(track.scrollLeft / track.clientWidth);
+      dState.i = i;
+      if(cnt) cnt.textContent = (i+1)+'/'+photos.length;
+      dots.forEach((d,k)=>d.classList.toggle('on', k===i));
     };
+    track.addEventListener('scroll', ()=>{ clearTimeout(window.__st); window.__st = setTimeout(sync, 60); }, {passive:true});
+    sync();
   }
   const btn = document.getElementById('dpick');
   const picked = PICK.has(code+'|'+no);
