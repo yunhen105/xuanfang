@@ -164,6 +164,15 @@ textarea{width:100%;height:108px;border:1px solid var(--line);border-radius:12px
 .needbell{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);z-index:900;background:#12a06a;color:#fff;
   font-size:12.5px;font-weight:700;padding:9px 16px;border-radius:99px;box-shadow:0 6px 20px rgba(18,161,106,.35);transition:.25s;cursor:pointer}
 .needbell.on{transform:translate(-50%,0)}
+.adminbar{display:none;margin:12px auto 0;max-width:520px;background:#fff;border:1px solid #ffe1dd;border-radius:14px;
+  padding:12px 14px;box-shadow:0 4px 16px rgba(242,64,47,.08)}
+.adminbar.on{display:block}
+.adminbar .at{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.04em}
+.adminbar .abtns{display:flex;gap:8px;margin-top:10px}
+.adminbar .abtns button{flex:1;border:1px solid var(--line);background:#fafbfc;border-radius:10px;padding:11px 6px;
+  font-size:13px;font-weight:700;color:var(--ink);font-family:inherit;cursor:pointer}
+.adminbar .abtns button:first-child{background:var(--accent);color:#fff;border-color:var(--accent)}
+.adminbar .ahint{font-size:11.5px;color:var(--ink3);margin-top:9px;line-height:1.5}
 .wantbtn{display:block;width:100%;margin:18px 0 6px;padding:15px;border-radius:14px;border:1.5px solid var(--accent);
   background:#fff6f5;color:var(--accent);font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer}
 .needsheet{position:fixed;inset:0;z-index:750;display:none}
@@ -255,6 +264,16 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
   </div>
 </header>
 
+<div class="adminbar" id="adminbar">
+  <div class="at">房主操作</div>
+  <div class="abtns">
+    <button id="copyLink">复制链接</button>
+    <button id="shareNow">微信分享</button>
+    <button id="dlPoster">下载推广图</button>
+  </div>
+  <div class="ahint">客户打开就是客户版：只能看房 + 提需求</div>
+</div>
+
 <div class="wrap">
   <div class="search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -309,6 +328,8 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
 </div>
 
 <script src="assets/leaflet/leaflet.js"></script>
+<img id="qrimg" src="assets/qr.png" alt="" style="display:none" crossorigin="anonymous">
+
 <div class="needsheet" id="needsheet">
   <div class="mask" data-nclose></div>
   <div class="needpanel">
@@ -874,6 +895,64 @@ function showNeeds(){
     + (j.d||[]).map(x=>'· '+x).join('\n\n')
     + '</div><div class="gd2" style="text-align:center;margin-top:16px">共 '+j.n+' 条</div></div></div>';
 }
+
+// ---------------- 房主分享（?admin=1 才出现） ----------------
+const IS_ADMIN = new URLSearchParams(location.search).get('admin') === '1';
+const SHARE_URL = 'https://yunhen105.github.io/xuanfang/';
+function initShare(){
+  if(!IS_ADMIN) return;
+  document.getElementById('adminbar').classList.add('on');
+  document.getElementById('copyLink').onclick = async ()=>{
+    const b = document.getElementById('copyLink');
+    try{ await navigator.clipboard.writeText(SHARE_URL); b.textContent='已复制 ✓'; }
+    catch(e){ prompt('手动复制这个链接：', SHARE_URL); }
+    setTimeout(()=>b.textContent='复制链接', 1600);
+  };
+  document.getElementById('shareNow').onclick = async ()=>{
+    const txt = `长沙精装房直租，${(DATA||[]).reduce((a,h)=>a+h.rooms.length,0)} 间空房，价格照片都在这儿，点开就能挑：\n` + SHARE_URL;
+    if(navigator.share){
+      try{ await navigator.share({title:'长沙空房直选', text:txt, url:SHARE_URL}); return; }catch(e){}
+    }
+    try{ await navigator.clipboard.writeText(txt); }catch(e){ prompt('复制发给对方：', txt); }
+    const b = document.getElementById('shareNow'); b.textContent='已复制，去微信粘贴';
+    setTimeout(()=>b.textContent='微信分享', 1800);
+  };
+  document.getElementById('dlPoster').onclick = ()=>{
+    const qr = document.getElementById('qrimg');
+    if(qr && qr.complete && qr.naturalWidth){ drawPoster(qr); }
+    else alert('二维码图还没就绪，稍后再点');
+  };
+}
+function drawPoster(qrImg){
+  const W=900, H=1400, c=document.createElement('canvas');
+  c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  x.fillStyle='#1d2026'; x.fillRect(0,0,W,H);
+  x.fillStyle='#f2402f'; x.fillRect(60,110,8,120);
+  x.fillStyle='#fff'; x.font='bold 68px "Microsoft YaHei",sans-serif';
+  x.fillText('长沙 · 空房直选', 96, 190);
+  x.fillStyle='#9aa3b2'; x.font='34px "Microsoft YaHei",sans-serif';
+  x.fillText('价格 · 照片 · 地图定位 一目了然', 96, 250);
+  const n=(DATA||[]).reduce((a,h)=>a+h.rooms.length,0);
+  x.fillStyle='#ff7a63'; x.font='bold 120px "Microsoft YaHei",sans-serif';
+  x.fillText(n+'', 96, 420);
+  x.fillStyle='#c3c9d4'; x.font='36px "Microsoft YaHei",sans-serif';
+  x.fillText('间实时空房', 96+String(n).length*66+20, 420);
+  x.fillStyle='#fff'; x.fillRect(60,520,W-120,2);
+  x.fillStyle='#8d95a3'; x.font='30px "Microsoft YaHei",sans-serif';
+  x.fillText('点击房间可看图看价，能直接选中', 96, 600);
+  x.fillText('把链接转给要找房的朋友', 96, 650);
+  const s=520, qx=(W-s)/2, qy=760;
+  x.fillStyle='#fff'; x.fillRect(qx-24,qy-24,s+48,s+48);
+  x.drawImage(qrImg, qx, qy, s, s);
+  x.fillStyle='#fff'; x.font='bold 40px "Microsoft YaHei",sans-serif'; x.textAlign='center';
+  x.fillText('长按识别 · 直接看房', W/2, qy+s+110);
+  x.fillStyle='#6b7280'; x.font='26px "Microsoft YaHei",sans-serif';
+  x.fillText('yunhen105.github.io/xuanfang', W/2, qy+s+160);
+  const a=document.createElement('a');
+  a.download='长沙空房直选.png'; a.href=c.toDataURL('image/png'); a.click();
+}
+
 async function boot(){
   EXPIRE = await loadExpire();
   if(!gateCheck()) return;
@@ -883,6 +962,7 @@ async function boot(){
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullLatest(true); });
   if(EXPIRE){ const ms = EXPIRE*1000 - Date.now(); if(ms > 0) setTimeout(gateCheck, ms + 500); }
   setInterval(pullNeeds, 20000);
+  initShare();
 }
 boot();
 </script>
