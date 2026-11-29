@@ -848,10 +848,14 @@ document.querySelectorAll('#narea span').forEach(el=>{
     el.classList.add('on');
   };
 });
-const API = 'https://yunhen105.github.io/api/kb/chat';
 function pickedText(){
-  const arr = [...PICK].map(k=>{ const [c,n]=k.split('|'); const h=DATA.find(x=>x.code===c);
-    return h ? (h.name+' '+n+(h.rooms.find(r=>r.no===n)||{}).price?' ¥'+(h.rooms.find(r=>r.no===n)||{}).price:'') : ''; });
+  const arr = [...PICK].map(k=>{
+    const [c,n] = k.split('|');
+    const h = DATA.find(x=>x.code===c);
+    if(!h) return '';
+    const r = h.rooms.find(x=>x.no===n) || {};
+    return h.name + ' ' + n + (r.price ? '（¥'+r.price+'/月）' : '');
+  });
   return arr.filter(Boolean).join('；');
 }
 document.getElementById('nsend').onclick = async ()=>{
@@ -860,9 +864,34 @@ document.getElementById('nsend').onclick = async ()=>{
   const area = (document.querySelector('#narea span.on')||{}).textContent || '不限';
   const note = (document.getElementById('nnote').value||'').trim();
   if(!name){ alert('先填个称呼吧'); return; }
-  const btn = document.getElementById('nsend');
-  btn.disabled = true; btn.textContent = '正在提交…';
-  const payload = { name, budget, area, note, picked: pickedText(), ua: navigator.userAgent };
+  const picked = pickedText();
+  const txt = ['【找房需求】',
+    '称呼：' + name,
+    '预算：' + (budget ? '¥'+budget+'/月' : '面议'),
+    '想住：' + area,
+    '要求：' + (note || '无')]
+    .concat(picked ? ['看中：' + picked] : [])
+    .join('\n');
+
+  // 1) 先复制，保证手上一定有一份
+  let copied = false;
+  try{ await navigator.clipboard.writeText(txt); copied = true; }catch(e){}
+
+  // 2) 直接拉起微信，客户粘一下发出去
+  const isWX = /MicroMessenger/i.test(navigator.userAgent);
+  const panel = document.querySelector('.needpanel');
+  panel.innerHTML = `<div style="text-align:center;padding:18px 6px 8px">
+      <div style="font-size:40px">📋</div>
+      <div style="font-size:17.5px;font-weight:800;margin-top:6px">${copied?'已经复制好了':'请长按下面文字复制'}</div>
+      <div style="font-size:13px;color:#9aa1ad;margin-top:8px;line-height:1.75">
+        ${isWX ? '现在切回微信，长按输入框粘贴 → 发送给房东' : '点下面按钮打开微信，粘贴后发给房东'}
+      </div>
+    </div>
+    <textarea readonly style="width:100%;height:132px;border:1px solid #eceef2;border-radius:12px;padding:11px;font-size:13px;background:#fafbfc;color:#5b6270;margin-top:6px">${txt}</textarea>
+    ${isWX ? '' : '<a class="send" style="display:block;text-align:center;text-decoration:none;line-height:1.2;background:#07c160" href="weixin://">打开微信去发送</a>'}
+    <button class="send" style="margin-top:10px;background:#1d2026" onclick="document.getElementById('needsheet').classList.remove('on')">看完了，返回房源</button>`;
+  window.__needSent = txt;
+};
   window.__needPayload = payload;
   try{
     const r = await fetch(API, {
