@@ -112,10 +112,17 @@ h1 b{color:#ff7a63}
 textarea{width:100%;height:108px;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12.5px;
   font-family:inherit;color:var(--ink2);background:#fafbfc;resize:none;margin-top:10px}
 .panel .btn{width:100%;margin-top:10px}
-.lb{position:fixed;inset:0;background:#000;z-index:80;display:none;align-items:center;justify-content:center}
-.lb.on{display:flex}
-.lb img{max-width:100%;max-height:100%;object-fit:contain}
-.lb .x{position:absolute;top:12px;right:16px;color:#fff;font-size:28px;opacity:.85}
+.lb{position:fixed;inset:0;background:#000;z-index:900;display:none}
+.lb.on{display:block}
+.lbtrack{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x pinch-zoom}
+.lbtrack::-webkit-scrollbar{display:none}
+.lbtrack img{flex:0 0 100vw;width:100vw;height:100vh;object-fit:contain;scroll-snap-align:center;
+  -webkit-user-drag:none;user-select:none}
+.lb .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:16px;color:#fff;font-size:30px;opacity:.9;
+  z-index:3;width:40px;height:40px;line-height:38px;text-align:center;border-radius:50%;background:rgba(255,255,255,.14)}
+.lbnav{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;
+  color:#fff;font-size:13px;opacity:.75;z-index:2;pointer-events:none}
 .chip.mapchip{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
 .mapview{position:fixed;inset:0;z-index:55;background:#e9edf2;display:none}
 .mapview.on{display:block}
@@ -169,6 +176,26 @@ textarea{width:100%;height:108px;border:1px solid var(--line);border-radius:12px
 .needbell{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);z-index:900;background:#12a06a;color:#fff;
   font-size:12.5px;font-weight:700;padding:9px 16px;border-radius:99px;box-shadow:0 6px 20px rgba(18,161,106,.35);transition:.25s;cursor:pointer}
 .needbell.on{transform:translate(-50%,0)}
+.askpass{position:fixed;inset:0;z-index:880;display:none}
+.askpass.on{display:block}
+.askpass .mask{position:absolute;inset:0;background:rgba(12,14,18,.55)}
+.apcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,340px);background:#fff;
+  border-radius:18px;padding:22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.aptitle{font-size:18px;font-weight:800;text-align:center}
+.apsub{font-size:12.5px;color:var(--ink3);text-align:center;margin:8px 0 16px;line-height:1.6}
+.apcard input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;
+  font-family:inherit;background:#fafbfc;text-align:center;letter-spacing:.1em}
+.aperr{color:#e53935;font-size:12px;text-align:center;height:16px;margin-top:6px}
+.apbtn{width:100%;margin-top:6px;background:var(--accent);color:#fff;border:none;border-radius:12px;padding:13px;
+  font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+.apcancel{width:100%;margin-top:8px;background:none;border:none;color:var(--ink3);font-size:13px;
+  font-family:inherit;cursor:pointer;padding:8px}
+.exbar{display:none;background:linear-gradient(90deg,#f2402f,#ff6a4d);color:#fff;font-size:12.5px;font-weight:700;
+  text-align:center;padding:7px 12px calc(7px + env(safe-area-inset-top)/2);letter-spacing:.02em}
+.exbar.on{display:block}
+.exbar.warn{background:linear-gradient(90deg,#c62828,#e53935);animation:pulse 1.6s infinite}
+.exbar.soft{background:#1d2026}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.82}}
 .adminbar{display:none;margin:12px auto 0;max-width:520px;background:#fff;border:1px solid #ffe1dd;border-radius:14px;
   padding:12px 14px;box-shadow:0 4px 16px rgba(242,64,47,.08)}
 .adminbar.on{display:block}
@@ -178,25 +205,18 @@ textarea{width:100%;height:108px;border:1px solid var(--line);border-radius:12px
   font-size:13px;font-weight:700;color:var(--ink);font-family:inherit;cursor:pointer}
 .adminbar .abtns button:first-child{background:var(--accent);color:#fff;border-color:var(--accent)}
 .adminbar .ahint{font-size:11.5px;color:var(--ink3);margin-top:9px;line-height:1.5}
-.wantbtn{display:block;width:100%;margin:18px 0 6px;padding:15px;border-radius:14px;border:1.5px solid var(--accent);
-  background:#fff6f5;color:var(--accent);font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer}
-.needsheet{position:fixed;inset:0;z-index:750;display:none}
-.needsheet.on{display:block}
-.needsheet .mask{position:absolute;inset:0;background:rgba(12,14,18,.45)}
-.needpanel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;
-  padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
-.needpanel h3{margin:0 0 4px;font-size:17px}
-.needpanel p.sub{margin:0 0 14px;font-size:12.5px;color:var(--ink3)}
-.fld{margin-bottom:12px}
-.fld label{display:block;font-size:12.5px;color:var(--ink3);margin-bottom:5px}
-.fld input,.fld textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;
-  font-size:16px;font-family:inherit;color:var(--ink);background:#fafbfc}
-.fld textarea{height:74px;resize:none}
-.chips2{display:flex;flex-wrap:wrap;gap:7px}
-.chips2 span{padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink2)}
-.chips2 span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.needpanel .send{width:100%;margin-top:6px;background:var(--accent);color:#fff;border:none;border-radius:13px;
-  padding:14px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
+.viewer{position:fixed;inset:0;background:#000;z-index:820;display:none;overflow:hidden;touch-action:none}
+.viewer.on{display:block}
+.viewer .vwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain;will-change:transform;
+  transition:transform .16s ease-out;-webkit-user-drag:none;user-select:none}
+.viewer.zoomed img{transition:none}
+.viewer .vclose{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:3;color:#fff;
+  font-size:26px;line-height:1;padding:8px 12px;background:rgba(255,255,255,.14);border-radius:50%}
+.viewer .vcount{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  color:#fff;font-size:12.5px;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:99px;z-index:3}
+.viewer .vhint{position:absolute;bottom:calc(52px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;
+  color:rgba(255,255,255,.55);font-size:11.5px;z-index:3}
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px}
 .gcard{background:#fff;border-radius:18px;padding:30px 22px;text-align:center;max-width:340px;
   box-shadow:0 8px 30px rgba(18,20,26,.10)}
@@ -263,6 +283,8 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
 </style>
 </head>
 <body>
+<div class="exbar" id="exbar"><span id="extxt"></span></div>
+
 <header>
   <div class="wrap">
     <div class="eyebrow">CHANGSHA · RENTAL</div>
@@ -300,7 +322,6 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
   <div class="toolbar" id="filters"></div>
   <div id="list"></div>
   <div id="morewrap"></div>
-  <button class="wantbtn" id="wantbtn">我想找房 · 告诉他我的需求</button>
   <footer id="foot"></footer>
 </div>
 
@@ -331,31 +352,42 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
   <div class="mask" data-close></div>
   <div class="panel">
     <h3>看房清单</h3>
-    <p class="sm">发给房东/中介，就说要看这几间</p>
+    <p class="sm">点一下生成链接，房东点开就是这几套</p>
     <div id="selsum"></div>
-    <textarea id="txt" readonly></textarea>
-    <button class="btn" id="copy">复制清单</button>
+    <button class="btn" id="mkview" style="background:var(--accent)">生成看房链接 · 发给房东</button>
+    <div id="viewlink" style="display:none;margin-top:12px">
+      <div style="font-size:12px;color:#9aa1ad;margin-bottom:6px">这个链接只显示你选的这几套</div>
+      <textarea id="vtxt" readonly style="height:58px" onclick="this.select()"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="copyview" style="background:#07c160;flex:1">复制链接</button>
+        <button class="btn" id="shareview" style="background:#1d2026;flex:1">直接分享</button>
+      </div>
+    </div>
+  </div>
   </div>
 </div>
 
 <script src="assets/leaflet/leaflet.js"></script>
 <img id="qrimg" src="assets/qr.png" alt="" style="display:none" crossorigin="anonymous">
 
-<div class="needsheet" id="needsheet">
-  <div class="mask" data-nclose></div>
-  <div class="needpanel">
-    <h3>告诉房东你要什么样的房</h3>
-    <p class="sub">填完直接跳转微信发给他，他看到就会回你</p>
-    <div class="fld"><label>怎么称呼你</label><input id="nname" placeholder="例如：小陈"></div>
-    <div class="fld"><label>预算（每月）</label><input id="nbudget" type="number" inputmode="numeric" placeholder="例如：900"></div>
-    <div class="fld"><label>想住哪一片</label>
-      <div class="chips2" id="narea">
-        <span>岳麓区</span><span>雨花区</span><span>天心区</span><span>开福区</span><span>望城</span><span>星沙</span><span>芙蓉区</span><span>不限</span>
-      </div>
-    </div>
-    <div class="fld"><label>其他要求</label><textarea id="nnote" placeholder="例如：要独卫、能做饭、带电梯、几天内入住"></textarea></div>
-    <button class="send" id="nsend">生成并复制，去微信发给他</button>
+<div class="askpass" id="askpass">
+  <div class="mask" id="apmask"></div>
+  <div class="apcard">
+    <div class="aptitle">房主登录</div>
+    <div class="apsub">输入账号和密码才能用分享、生成链接这些功能</div>
+    <input id="apuser" type="tel" inputmode="numeric" placeholder="手机号账号" autocomplete="username" style="letter-spacing:.04em">
+    <input id="appwd" type="password" inputmode="numeric" placeholder="密码" autocomplete="current-password" style="margin-top:10px">
+    <div class="aperr" id="aperr"></div>
+    <button class="apbtn" id="apok">登录</button>
+    <button class="apcancel" id="apcancel">取消（只看房）</button>
   </div>
+</div>
+
+<div class="viewer" id="viewer">
+  <div class="vwrap"><img id="vimg" alt=""></div>
+  <div class="vclose" id="vclose">✕</div>
+  <div class="vcount" id="vcount"></div>
+  <div class="vhint">双指放大 · 双击放大 · 左右滑换图</div>
 </div>
 
 <div class="detail" id="detail">
@@ -367,7 +399,31 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
   <div class="dfoot"><button id="dpick">选这间</button></div>
 </div>
 
-<div class="lb" id="lb"><span class="x">×</span><img id="lbimg" alt=""></div>
+<div class="askpass" id="askpass">
+  <div class="mask" id="apmask"></div>
+  <div class="apcard">
+    <div class="aptitle">房主登录</div>
+    <div class="apsub">输入账号和密码才能用分享、生成链接这些功能</div>
+    <input id="apuser" type="tel" inputmode="numeric" placeholder="手机号账号" autocomplete="username" style="letter-spacing:.04em">
+    <input id="appwd" type="password" inputmode="numeric" placeholder="密码" autocomplete="current-password" style="margin-top:10px">
+    <div class="aperr" id="aperr"></div>
+    <button class="apbtn" id="apok">登录</button>
+    <button class="apcancel" id="apcancel">取消（只看房）</button>
+  </div>
+</div>
+
+<div class="viewer" id="viewer">
+  <div class="vtrack" id="vtrack"></div>
+  <div class="vcnt" id="vcnt"></div>
+  <button class="vx" id="vclose">✕</button>
+  <div class="vtip">双击放大 · 双指缩放 · 左右滑翻</div>
+</div>
+
+<div class="lb" id="lb">
+  <span class="x" onclick="closeLb()">×</span>
+  <div class="lbtrack" id="lbtrack"></div>
+  <div class="lbnav" id="lbnav"></div>
+</div>
 
 <script>
 let BUNDLE = {"u": "", "d": []};                 // 首屏用的内联数据（离线也能开）
@@ -392,17 +448,82 @@ function showGate(msg){
       <div class="gd2">请联系房东获取新的链接。</div>
     </div></div>`;
 }
+let __exT = null;
+function fmtLeft(ms){
+  if(ms <= 0) return '已到期';
+  const s = Math.floor(ms/1000);
+  const d = Math.floor(s/86400), hh = Math.floor(s%86400/3600), mm = Math.floor(s%3600/60), ss = s%60;
+  if(d > 0) return d + ' 天 ' + hh + ' 小时 ' + mm + ' 分';
+  if(hh > 0) return hh + ' 小时 ' + mm + ' 分 ' + ss + ' 秒';
+  if(mm > 0) return mm + ' 分 ' + ss + ' 秒';
+  return ss + ' 秒';
+}
+function startCountdown(){
+  if(!EXPIRE) return;
+
+  const bar = document.getElementById('exbar');
+  const txt = document.getElementById('extxt');
+  if(!bar || !txt) return;
+  bar.classList.add('on');
+  const tick = ()=>{
+    const left = EXPIRE*1000 - Date.now();
+    if(left <= 0){
+      clearInterval(__exT);
+      bar.classList.remove('on');
+      gateCheck();
+      return;
+    }
+    const hours = left/3600000;
+    bar.classList.toggle('warn', !WANT_ADMIN && hours < 6);
+    bar.classList.toggle('soft', !!WANT_ADMIN);
+    txt.textContent = '这个链接还剩 ' + fmtLeft(left) + (WANT_ADMIN ? '（客户可见）' : ' 有效');
+  };
+  tick();
+  clearInterval(__exT);
+  __exT = setInterval(tick, 1000);
+}
 function gateCheck(){
   if(EXPIRE && Math.floor(Date.now()/1000) > EXPIRE){
     showGate('这个链接的查看时间已经到期。'); return false;
   }
   return true;
 }
+
+// ---------------- 精简索引 → 内部结构（首屏快很多） ----------------
+function expandLight(j){
+  const out = [];
+  for(const h of j.d){
+    out.push({
+      code: h.c, name: h.n, geo: h.g, addr: h.a, gcj: h.x, bd: h.b,
+      rooms: (h.r || []).map(a=>({no: a[0], price: a[1] || null, water: '', photos: a[2] ? [a[2]] : [], np: a[3] || 0}))
+    });
+  }
+  return {u: j.u, d: out};
+}
+// 详情页需要完整照片时，才按 code+房号去补（懒加载）
+function bucketOf(code){
+  const c = String(code);
+  return (c.length >= 2 ? c.slice(-2) : c).padStart(2, '0');
+}
+async function loadFullPhotos(code, no){
+  try{
+    const r = await fetch('detail/' + bucketOf(code) + '.json', {cache:'force-cache'});
+    if(!r.ok) return null;
+    const j = await r.json();
+    const house = (j.r || {})[code] || {};
+    return house[no] || null;
+  }catch(e){ return null; }
+}
+
 async function pullLatest(silent){
   try{
-    const r = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
+    // 首屏拉精简索引；后续增量才拉全量
+    const hasData = DATA && DATA.length;
+    const src = hasData ? 'data.json' : 'index.json';
+    const r = await fetch(src + '?t=' + Date.now(), {cache:'no-store'});
     if(!r.ok) return false;
-    const j = await r.json();
+    let j = await r.json();
+    if(src === 'index.json') j = expandLight(j);
     if(!j || !Array.isArray(j.d) || !j.d.length) return false;
     if(j.u === __ver) return false;
     __ver = j.u; BUNDLE = j; DATA = j.d; UPDATED = j.u;
@@ -453,10 +574,16 @@ function matchRoom(r){
   if(!r.price) return false;
   return r.price>=rg[0] && r.price<=rg[1];
 }
+function onlySet(){
+  const v = new URLSearchParams(location.search).get('only');
+  return v ? v.split(',').map(s=>s.trim()).filter(Boolean) : null;
+}
+const ONLY = onlySet();
 function filtered(){
   const q = F.q.trim().toLowerCase();
   const out=[];
   for(const h of DATA){
+    if(ONLY && !ONLY.includes(h.code)) continue;
     if(F.only && h.code !== F.only) continue;
     if(q && !(h.name.toLowerCase().includes(q) || h.geo.toLowerCase().includes(q))) continue;
     const rooms = h.rooms.filter(matchRoom);
@@ -473,7 +600,7 @@ function roomCard(h,r){
         : `<img loading="lazy" src="${purl(r.photos[0])}" alt="${r.no}">`)
     : `<div class="ph none">暂无照片</div>`;
   return `<div class="room ${sel?'sel':''}" data-k="${k}" data-c="${h.code}" data-n="${r.no}">
-    <div class="ph">${ph}<span class="tagNo">${r.no}</span>${r.photos.length>1?`<span class="cnt">${r.photos.length}张</span>`:''}</div>
+    <div class="ph">${ph}<span class="tagNo">${r.no}</span>${(r.np||r.photos.length)>1?`<span class="cnt">${r.np||r.photos.length}张</span>`:''}</div>
     <div class="body">
       <div class="price ${r.price?'':'ask'}">${r.price?'¥'+r.price+'<small>/月</small>':'价格面议'}</div>
       <div class="sub">${r.water?('水费'+r.water.replace('每月','/月')):'水费详询'}</div>
@@ -539,6 +666,27 @@ function syncBar(){
   document.getElementById('bar').classList.toggle('on', PICK.size>0);
 }
 function openLb(el){
+  const h0 = DATA.find(x=>x.code===el.dataset.c);
+  const r0 = h0 && h0.rooms.find(x=>x.no===el.dataset.n);
+  if(!r0 || !r0.photos.length) return;
+  openLightbox(r0.photos, 0, r0.no);
+}
+function openLightbox(photos, start, label){
+  const lb = document.getElementById('lb');
+  const track = document.getElementById('lbtrack');
+  const nav = document.getElementById('lbnav');
+  track.innerHTML = photos.map((p,i)=>`<img src="${purl(p)}" alt="${i+1}" loading="${Math.abs(i-start)<2?'eager':'lazy'}">`).join('');
+  lb.classList.add('on');
+  lb.classList.add('on');
+  requestAnimationFrame(()=>{ track.scrollLeft = start * track.clientWidth; });
+  const sync = ()=>{ const w=track.clientWidth||1; const i=Math.min(photos.length-1,Math.max(0,Math.round(track.scrollLeft/w)));
+    nav.textContent = (i+1)+' / '+photos.length; };
+  track.onscroll = ()=>{ clearTimeout(window.__lbt); window.__lbt = setTimeout(sync, 60); };
+  sync();
+}
+function closeLb(){ document.getElementById('lb').classList.remove('on'); }
+window.openLb = openLb; window.closeLb = closeLb;
+function openLbOld(el){
   const h = DATA.find(x=>x.code===el.dataset.c);
   const r = h && h.rooms.find(x=>x.no===el.dataset.n);
   if(!r || !r.photos.length) return;
@@ -596,17 +744,171 @@ document.getElementById('go').onclick = ()=>{
   if(total) lines.push(`合计：¥${total}/月`);
   lines.push('', '我这边方便的时间：');
   document.getElementById('selsum').innerHTML=rows.join('');
-  document.getElementById('txt').value=lines.join('\n');
   document.getElementById('sheet').classList.add('on');
 };
 document.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>document.getElementById('sheet').classList.remove('on'));
-document.getElementById('copy').onclick = async ()=>{
-  const t=document.getElementById('txt');
-  try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
-  const b=document.getElementById('copy'); b.textContent='已复制 ✓'; setTimeout(()=>b.textContent='复制清单',1500);
+document.getElementById('mkview').onclick = async ()=>{
+  const codes = [...new Set([...PICK].map(k=>k.split('|')[0]))];
+  if(!codes.length) return;
+  const link = location.origin + location.pathname + '?only=' + codes.join(',');
+  document.getElementById('vtxt').value = link;
+  document.getElementById('viewlink').style.display = 'block';
+  window.__viewLink = link;
+  try{ await navigator.clipboard.writeText(link); }catch(e){}
+  const n = codes.length;
+  if(navigator.share){
+    try{ await navigator.share({title:'我要看的房', text:'房东你好，我想看这几套（共 ' + n + ' 栋）：', url: link}); return; }catch(e){}
+  }
+  const mv = document.getElementById('mkview');
+  mv.textContent = '已复制链接，去微信发给房东';
+  setTimeout(()=>mv.textContent='生成看房链接 · 发给房东', 2000);
+};
+document.getElementById('copyview').onclick = async ()=>{
+  const b = document.getElementById('copyview');
+  try{ await navigator.clipboard.writeText(document.getElementById('vtxt').value); }catch(e){}
+  b.textContent = '已复制 ✓'; setTimeout(()=>b.textContent='复制看房链接', 1500);
+};
+document.getElementById('shareview').onclick = async ()=>{
+  const link = document.getElementById('vtxt').value;
+  if(!link) return;
+  const n = [...new Set([...PICK].map(k=>k.split('|')[0]))].length;
+  if(navigator.share){
+    try{ await navigator.share({title:'我要看的房', text:'房东你好，我想看这几套（共 ' + n + ' 栋）：', url: link}); return; }catch(e){}
+  }
+  try{ await navigator.clipboard.writeText(link); }catch(e){}
+  const b = document.getElementById('shareview'); b.textContent='已复制，去微信粘贴'; setTimeout(()=>b.textContent='直接分享', 1800);
 };
 
 
+
+
+// ---------------- 全屏看图（双击/双指放大，左右滑换图） ----------------
+const V = { list: [], i: 0, scale: 1, tx: 0, ty: 0, dragging: false, sx: 0, sy: 0, lx: 0, ly: 0,
+            pinch: null, lastTap: 0, swiped: false };
+
+function openViewer(list, idx){
+  if(!list || !list.length) return;
+  V.list = list.slice(); V.i = idx || 0;
+  resetZoom();
+  paintViewer();
+  document.getElementById('viewer').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+function paintViewer(){
+  const img = document.getElementById('vimg');
+  img.src = purl(V.list[V.i]);
+  document.getElementById('vcount').textContent = V.list.length > 1 ? (V.i+1) + '/' + V.list.length : '';
+}
+function resetZoom(){
+  V.scale = 1; V.tx = 0; V.ty = 0;
+  const el = document.getElementById('vimg');
+  const v = document.getElementById('viewer');
+  if(el) el.style.transform = 'translate(0,0) scale(1)';
+  if(v) v.classList.remove('zoomed');
+}
+function applyZoom(){
+  const el = document.getElementById('vimg');
+  const v = document.getElementById('viewer');
+  el.style.transform = `translate(${V.tx}px, ${V.ty}px) scale(${V.scale})`;
+  v.classList.toggle('zoomed', V.scale > 1.02);
+}
+function closeViewer(){
+  document.getElementById('viewer').classList.remove('on');
+  document.body.style.overflow = '';
+  resetZoom();
+}
+(function bindViewer(){
+  const v = document.getElementById('viewer');
+  const img = document.getElementById('vimg');
+  if(!v) return;
+
+  document.getElementById('vclose').onclick = (e)=>{ e.stopPropagation(); closeViewer(); };
+
+  function dist(t){ const dx=t[0].clientX-t[1].clientX, dy=t[0].clientY-t[1].clientY; return Math.hypot(dx,dy); }
+  function mid(t){ return { x:(t[0].clientX+t[1].clientX)/2, y:(t[0].clientY+t[1].clientY)/2 }; }
+
+  v.addEventListener('touchstart', (e)=>{
+    if(e.touches.length === 2){
+      V.pinch = { d: dist(e.touches), s: V.scale, m: mid(e.touches) };
+      V.dragging = false;
+    } else if(e.touches.length === 1){
+      const t = e.touches[0];
+      V.dragging = true; V.swiped = false;
+      V.sx = t.clientX; V.sy = t.clientY; V.lx = t.clientX; V.ly = t.clientY;
+    }
+  }, {passive:true});
+
+  v.addEventListener('touchmove', (e)=>{
+    if(V.pinch && e.touches.length === 2){
+      const d = dist(e.touches);
+      const ns = Math.min(5, Math.max(1, V.pinch.s * (d / V.pinch.d)));
+      V.scale = ns;
+      applyZoom();
+      e.preventDefault();
+      return;
+    }
+    if(!V.dragging || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - V.lx, dy = t.clientY - V.ly;
+    V.lx = t.clientX; V.ly = t.clientY;
+    if(V.scale > 1.02){
+      V.tx += dx; V.ty += dy; applyZoom();
+      e.preventDefault();
+    } else if(Math.abs(t.clientX - V.sx) > 12){
+      V.swiped = true;
+    }
+  }, {passive:false});
+
+  v.addEventListener('touchend', (e)=>{
+    if(V.pinch && e.touches.length < 2){
+      V.pinch = null;
+      if(V.scale < 1.05){ resetZoom(); }
+      return;
+    }
+    if(!V.dragging) return;
+    V.dragging = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - V.sx;
+
+    if(V.scale <= 1.02 && Math.abs(dx) > 60 && V.list.length > 1){
+      if(dx < 0 && V.i < V.list.length - 1) V.i++;
+      if(dx > 0 && V.i > 0) V.i--;
+      resetZoom(); paintViewer();
+      return;
+    }
+    if(V.swiped) return;
+
+    // 单击/双击判定
+    const now = Date.now();
+    if(now - V.lastTap < 300){
+      // 双击：放大 / 还原
+      if(V.scale > 1.02){ resetZoom(); }
+      else {
+        V.scale = 2.6;
+        const r = v.getBoundingClientRect();
+        V.tx = (r.width/2 - t.clientX) * 1.6;
+        V.ty = (r.height/2 - t.clientY) * 1.6;
+        applyZoom();
+      }
+      V.lastTap = 0;
+    } else {
+      V.lastTap = now;
+      setTimeout(()=>{ if(V.lastTap === now && V.scale <= 1.02){ closeViewer(); } }, 320);
+    }
+  }, {passive:true});
+
+  // 鼠标（电脑上也能用）
+  v.addEventListener('dblclick', ()=>{ V.scale = V.scale > 1.02 ? 1 : 2.6; if(V.scale===1){V.tx=0;V.ty=0;} applyZoom(); });
+})();
+
+// 详情页图片点一下 → 全屏
+function bindDetailTap(photos){
+  const track = document.getElementById('dtrack');
+  if(!track) return;
+  track.querySelectorAll('img').forEach((im, i)=>{
+    im.addEventListener('click', (e)=>{ e.stopPropagation(); openViewer(photos, i); });
+  });
+}
 
 // ---------------- 房间详情 ----------------
 let dState = null;
@@ -621,11 +923,12 @@ function openRoomDetail(code, no){
   const bd = h.bd || g;
   const amap = `https://uri.amap.com/marker?position=${g[0]},${g[1]}&name=${encodeURIComponent(h.name)}&src=xiaomeng&callnative=1`;
   const bmap = `https://api.map.baidu.com/marker?location=${bd[1].toFixed(6)},${bd[0].toFixed(6)}&title=${encodeURIComponent(h.name)}&content=${encodeURIComponent(r.no)}&output=html&src=webapp&coord_type=bd09ll`;
-  const photos = r.photos && r.photos.length ? r.photos : [];
+  let photos = r.photos && r.photos.length ? r.photos.slice() : [];
+  const needMore = (r.np || 0) > photos.length;
   const gal = photos.length
     ? `<div class="track" id="dtrack">${photos.map((p,i)=>`<img src="${purl(p)}" alt="${i+1}" loading="${i?'lazy':'eager'}">`).join('')}</div>
        <div class="ddots">${photos.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('')}</div>
-       ${photos.length>1?`<div class="dcount" id="dcount">1/${photos.length}</div>`:''}`
+       ${(r.np>1||photos.length>1)?`<div class="dcount" id="dcount">1/${Math.max(photos.length, r.np||0)}</div>`:''}`
     : `<div class="none">这间暂时没有照片</div>`;
   document.getElementById('dbody').innerHTML = `
     <div class="dgallery" id="dgal">${gal}</div>
@@ -644,16 +947,33 @@ function openRoomDetail(code, no){
       </div>
       <div class="dnote">房态为抓取时的快照 · 以实际看房为准</div>
     </div>`;
-  if(photos.length > 1){
+  // 点大图 → 全屏看，可双指放大、左右滑
+  const gal0 = document.getElementById('dgal');
+  if(gal0) gal0.onclick = (e)=>{
+    if(e.target.tagName === 'IMG'){ e.stopPropagation(); openLightbox(photos, dState.i || 0, r.no); }
+  };
+  bindTrack();
+  const __tr = document.getElementById('dtrack');
+  if(__tr && !__tr.__clickBound){
+    __tr.__clickBound = true;
+    __tr.addEventListener('click', (e)=>{
+      const im = e.target.closest('img');
+      if(!im || !__tr.contains(im)) return;
+      const idx = Array.prototype.indexOf.call(__tr.children, im);
+      openViewer(photos, Math.max(0, idx));
+    });
+  }
+  function bindTrack(){
     const track = document.getElementById('dtrack');
-    const cnt = document.getElementById('dcount');
-    const dots = document.querySelectorAll('.ddots i');
+    if(!track || track.__bound) return;
+    track.__bound = true;
     const sync = ()=>{
       const w = track.clientWidth || 1;
       const i = Math.min(photos.length-1, Math.max(0, Math.round(track.scrollLeft / w)));
       dState.i = i;
+      const cnt = document.getElementById('dcount');
       if(cnt) cnt.textContent = (i+1)+'/'+photos.length;
-      dots.forEach((d,k)=>d.classList.toggle('on', k===i));
+      document.querySelectorAll('.ddots i').forEach((d,k)=>d.classList.toggle('on', k===i));
     };
     track.addEventListener('scroll', ()=>{ clearTimeout(window.__st); window.__st = setTimeout(sync, 60); }, {passive:true});
     sync();
@@ -669,6 +989,21 @@ function openRoomDetail(code, no){
   };
   document.getElementById('detail').classList.add('on');
   document.getElementById('dbody').scrollTop = 0;
+  if(needMore){
+    loadFullPhotos(code, no).then(full=>{
+      if(!full || !full.p || !full.p.length) return;
+      if((full.p.length) <= photos.length) return;
+      photos = full.p;
+      const track = document.getElementById('dtrack');
+      if(!track) return;
+      track.innerHTML = photos.map((p,i)=>`<img src="${purl(p)}" alt="${i+1}" loading="${i<3?'eager':'lazy'}">`).join('');
+      const cnt = document.getElementById('dcount');
+      if(cnt) cnt.textContent = '1/' + photos.length;
+      const dots = document.querySelector('.ddots');
+      if(dots) dots.innerHTML = photos.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('');
+      bindTrack();
+    });
+  }
 }
 function closeDetail(){
   document.getElementById('detail').classList.remove('on');
@@ -856,63 +1191,7 @@ document.querySelectorAll('#radios span').forEach(el=>{
   };
 });
 
-Object.assign(window,{closeSheet,closeMap,jumpHouse,pickRoom,showHouse,openRoomDetail,closeDetail,openMapAt});
-
-// ---------------- 客户「我要找房」（只有房主能看结果） ----------------
-function openNeeds(){ document.getElementById('needsheet').classList.add('on'); }
-function closeNeeds(){ document.getElementById('needsheet').classList.remove('on'); }
-document.getElementById('wantbtn').onclick = openNeeds;
-document.querySelectorAll('[data-nclose]').forEach(e=>e.onclick=closeNeeds);
-document.querySelectorAll('#narea span').forEach(el=>{
-  el.onclick = ()=>{
-    document.querySelectorAll('#narea span').forEach(x=>x.classList.remove('on'));
-    el.classList.add('on');
-  };
-});
-function pickedText(){
-  const arr = [...PICK].map(k=>{
-    const [c,n] = k.split('|');
-    const h = DATA.find(x=>x.code===c);
-    if(!h) return '';
-    const r = h.rooms.find(x=>x.no===n) || {};
-    return h.name + ' ' + n + (r.price ? '（¥'+r.price+'/月）' : '');
-  });
-  return arr.filter(Boolean).join('；');
-}
-document.getElementById('nsend').onclick = async ()=>{
-  const name = (document.getElementById('nname').value||'').trim();
-  const budget = (document.getElementById('nbudget').value||'').trim();
-  const area = (document.querySelector('#narea span.on')||{}).textContent || '不限';
-  const note = (document.getElementById('nnote').value||'').trim();
-  if(!name){ alert('先填个称呼吧'); return; }
-  const picked = pickedText();
-  const txt = ['【找房需求】',
-    '称呼：' + name,
-    '预算：' + (budget ? '¥'+budget+'/月' : '面议'),
-    '想住：' + area,
-    '要求：' + (note || '无')]
-    .concat(picked ? ['看中：' + picked] : [])
-    .join('\n');
-
-  // 1) 先复制，保证手上一定有一份
-  let copied = false;
-  try{ await navigator.clipboard.writeText(txt); copied = true; }catch(e){}
-
-  // 2) 直接拉起微信，客户粘一下发出去
-  const isWX = /MicroMessenger/i.test(navigator.userAgent);
-  const panel = document.querySelector('.needpanel');
-  panel.innerHTML = `<div style="text-align:center;padding:18px 6px 8px">
-      <div style="font-size:40px">📋</div>
-      <div style="font-size:17.5px;font-weight:800;margin-top:6px">${copied?'已经复制好了':'请长按下面文字复制'}</div>
-      <div style="font-size:13px;color:#9aa1ad;margin-top:8px;line-height:1.75">
-        ${isWX ? '现在切回微信，长按输入框粘贴 → 发送给房东' : '点下面按钮打开微信，粘贴后发给房东'}
-      </div>
-    </div>
-    <textarea readonly style="width:100%;height:132px;border:1px solid #eceef2;border-radius:12px;padding:11px;font-size:13px;background:#fafbfc;color:#5b6270;margin-top:6px">${txt}</textarea>
-    ${isWX ? '' : '<a class="send" style="display:block;text-align:center;text-decoration:none;line-height:1.2;background:#07c160" href="weixin://">打开微信去发送</a>'}
-    <button class="send" style="margin-top:10px;background:#1d2026" onclick="document.getElementById('needsheet').classList.remove('on')">看完了，返回房源</button>`;
-  window.__needSent = txt;
-};
+Object.assign(window,{closeSheet,closeMap,jumpHouse,pickRoom,showHouse,openRoomDetail,closeDetail,openMapAt,openViewer,closeViewer});
 
 async function pullNeeds(){
   try{
@@ -944,12 +1223,62 @@ function showNeeds(){
     + '</div><div class="gd2" style="text-align:center;margin-top:16px">共 '+j.n+' 条</div></div></div>';
 }
 
+
+
+// ---------------- 房主登录（只有管理功能需要密码） ----------------
+const AUTH_KEY = 'xf_admin_ok';
+let IS_ADMIN = false;
+
+function askPass(cb){
+  const box = document.getElementById('askpass');
+  const err = document.getElementById('aperr');
+  const inp = document.getElementById('appwd');
+  document.getElementById('apmask').onclick = ()=>{ box.classList.remove('on'); };
+  const userInp = document.getElementById('apuser');
+  document.getElementById('apok').onclick = ()=>{
+    const u = (userInp.value || '').replace(/\s/g,'');
+    const v = (inp.value || '').trim();
+    if(!u){ err.textContent = '请输入手机号账号'; return; }
+    if(!v){ err.textContent = '请输入密码'; return; }
+    const sha = CryptoJS.SHA256(u + ':' + v).toString();
+    if(sha === "687de3e9e61d7d9c7ccf1063fccd769fcbeae84f386e51a70d6e9891abd26f14"){
+      localStorage.setItem(AUTH_KEY, '1');
+      IS_ADMIN = true;
+      box.classList.remove('on');
+      err.textContent = '';
+      cb && cb();
+    } else {
+      err.textContent = '账号或密码不对';
+      inp.value = '';
+    }
+  };
+  document.getElementById('apcancel').onclick = ()=>{ box.classList.remove('on'); };
+  inp.onkeydown = (e)=>{ if(e.key === 'Enter') document.getElementById('apok').click(); };
+  box.classList.add('on');
+  setTimeout(()=>inp.focus(), 120);
+}
+function isAdmin(){
+  if(IS_ADMIN) return true;
+  if(localStorage.getItem(AUTH_KEY) === '1'){ IS_ADMIN = true; return true; }
+  return false;
+}
+document.querySelectorAll('.adminbar .abtns button').forEach(b=>{
+  b.addEventListener('click', (ev)=>{
+    if(isAdmin()) return;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    askPass(()=>{ b.click(); });
+  }, true);
+});
+
 // ---------------- 房主分享（?admin=1 才出现） ----------------
-const IS_ADMIN = new URLSearchParams(location.search).get('admin') === '1';
+const WANT_ADMIN = new URLSearchParams(location.search).get('admin') === '1';
 const SHARE_URL = 'https://yunhen105.github.io/xuanfang/';
 function initShare(){
-  if(!IS_ADMIN) return;
+  if(!WANT_ADMIN) return;
   document.getElementById('adminbar').classList.add('on');
+  document.getElementById('adminbar').querySelector('.ahint').textContent =
+    isAdmin() ? '已登录 · 客户打开就是客户版：只能看房' : '未登录 · 点下面任一按钮会先要密码';
   document.getElementById('copyLink').onclick = async ()=>{
     const b = document.getElementById('copyLink');
     try{ await navigator.clipboard.writeText(SHARE_URL); b.textContent='已复制 ✓'; }
@@ -1008,7 +1337,7 @@ async function boot(){
   buildFilters(); render(true); syncBar();
   setInterval(()=>pullLatest(true), 60000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullLatest(true); });
-  if(EXPIRE){ const ms = EXPIRE*1000 - Date.now(); if(ms > 0) setTimeout(gateCheck, ms + 500); }
+  if(EXPIRE){ startCountdown(); const ms = EXPIRE*1000 - Date.now(); if(ms > 0) setTimeout(gateCheck, ms + 500); }
   setInterval(pullNeeds, 20000);
   initShare();
 }
