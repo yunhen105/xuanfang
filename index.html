@@ -54,6 +54,10 @@ h1 b{color:#ff7a63}
 .htitle{flex:1;min-width:0;font-size:15.5px;font-weight:800;line-height:1.3;letter-spacing:-.2px}
 .hsub{font-size:12px;color:var(--accent);font-weight:700;margin-top:3px}
 .hgeo{color:var(--ink3);font-weight:500}
+.hcover{width:60px;height:60px;border-radius:12px;overflow:hidden;flex:0 0 auto;background:#eef0f4}
+.hcover img{width:100%;height:100%;object-fit:cover;display:block}
+.hcover.none{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#eef0f4 0 8px,#e9ebf0 8px 16px)}
+.loading{padding:18px 4px;color:var(--ink3);font-size:12.5px;text-align:center}
 .haddr{font-size:12px;color:var(--ink3);margin-top:4px;display:flex;gap:4px;align-items:flex-start;line-height:1.4}
 .haddr svg{width:11px;height:11px;flex:0 0 auto;margin-top:2px;stroke:currentColor;fill:none;stroke-width:2.2}
 .maplink{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;background:#f7f8fa;border:1px solid var(--line);
@@ -494,11 +498,32 @@ function expandLight(j){
   const out = [];
   for(const h of j.d){
     out.push({
-      code: h.c, name: h.n, geo: h.g, addr: h.a, gcj: h.x, bd: h.b,
-      rooms: (h.r || []).map(a=>({no: a[0], price: a[1] || null, water: '', photos: a[2] ? [a[2]] : [], np: a[3] || 0}))
+      code: h.c, name: h.n, geo: h.g || '', addr: '', gcj: h.x || null, bd: null,
+      pr: h.p || [0,0], cnt: h.t || 0, cover: h.i || '',
+      rooms: null,            // 懒加载：点开这栋才拉
+      _light: true
     });
   }
   return {u: j.u, d: out};
+}
+// 点开一栋时才把它的房间拉下来（同一桶里几十栋共用一次请求）
+const bucketCache = {};
+async function ensureRooms(house){
+  if(house.rooms) return house.rooms;
+  const b = bucketOf(house.code);
+  if(!bucketCache[b]){
+    try{
+      const r = await fetch('detail/' + b + '.json', {cache:'force-cache'});
+      bucketCache[b] = r.ok ? await r.json() : {r:{}};
+    }catch(e){ bucketCache[b] = {r:{}}; }
+  }
+  const roomsObj = (bucketCache[b].r || {})[house.code] || {};
+  house.rooms = Object.keys(roomsObj).map(no=>({
+    no, price: roomsObj[no].y || null, water: roomsObj[no].w || '',
+    photos: roomsObj[no].p || [], np: (roomsObj[no].p || []).length
+  }));
+  house.rooms.sort((a,b)=>{ const x=parseInt(a.no)||0, y=parseInt(b.no)||0; return x-y; });
+  return house.rooms;
 }
 // 详情页需要完整照片时，才按 code+房号去补（懒加载）
 function bucketOf(code){
@@ -581,14 +606,23 @@ function onlySet(){
 const ONLY = onlySet();
 function filtered(){
   const q = F.q.trim().toLowerCase();
-  const out=[];
+  const rg = curRange();
+  const out = [];
   for(const h of DATA){
     if(ONLY && !ONLY.includes(h.code)) continue;
     if(F.only && h.code !== F.only) continue;
-    if(q && !(h.name.toLowerCase().includes(q) || h.geo.toLowerCase().includes(q))) continue;
-    const rooms = h.rooms.filter(matchRoom);
-    if(!rooms.length) continue;
-    out.push({h, rooms});
+    if(q && !((h.name||'').toLowerCase().includes(q) || (h.geo||'').toLowerCase().includes(q))) continue;
+    if(F.onlyPhoto && !h.cover) continue;
+    let lo = h.pr ? h.pr[0] : 0, hi = h.pr ? h.pr[1] : 0;
+    if(h.rooms){          // 已加载过房间，用真实值
+      const ps = h.rooms.filter(r=>r.price).map(r=>r.price);
+      if(ps.length){ lo = Math.min(...ps); hi = Math.max(...ps); }
+    }
+    if(rg){
+      if(!hi) continue;                       // 没价格的面议不参与价格筛选
+      if(hi < rg[0] || lo > rg[1]) continue;  // 区间不相交就跳过
+    }
+    out.push(h);
   }
   return out;
 }
@@ -612,27 +646,34 @@ function render(reset){
   const list = filtered();
   if(reset) shown = PAGE;
   const slice = list.slice(0, shown);
-  let rooms=0, min=Infinity;
-  DATA.forEach(h=>h.rooms.forEach(r=>{ if(r.price && r.price>0) min=Math.min(min,r.price); }));
-  const html = slice.map(({h,rooms:rs},i)=>{
-    rs.forEach(r=>{rooms++;});
-    const pr = rs.filter(r=>r.price).map(r=>r.price);
-    const range = pr.length ? (Math.min(...pr)===Math.max(...pr)?'¥'+Math.min(...pr):'¥'+Math.min(...pr)+'–'+Math.max(...pr)) : '面议';
-    return `<section class="house">
+  let rooms = 0, min = Infinity;
+  list.forEach(h=>{
+    rooms += (h.cnt || (h.rooms ? h.rooms.length : 0));
+    const lo = h.pr ? h.pr[0] : 0;
+    if(lo && lo < min) min = lo;
+  });
+  const html = slice.map((h)=>{
+    const lo = h.pr ? h.pr[0] : 0, hi = h.pr ? h.pr[1] : 0;
+    const range = lo ? (lo === hi ? '¥' + lo : '¥' + lo + '–' + hi) : '面议';
+    const n = h.cnt || (h.rooms ? h.rooms.length : 0);
+    const cover = h.cover
+      ? `<img loading="lazy" src="${purl(h.cover)}" alt="${esc(h.name)}">`
+      : `<div class="ph none">暂无照片</div>`;
+    return `<section class="house" data-code="${h.code}">
       <div class="hhead">
+        <div class="hcover">${cover}</div>
         <div class="htxt">
-          <div class="htitle">${h.name}</div>
-          <div class="hsub">${rs.length} 间可选 · ${range}/月<span class="hgeo"> · ${esc(h.addr || h.geo)}</span></div>
+          <div class="htitle">${esc(h.name)}</div>
+          <div class="hsub">${n} 间可选 · ${range}/月<span class="hgeo"> · ${esc(h.addr || h.geo)}</span></div>
         </div>
-        <a class="maplink" href="${amapUrl(h)}" target="_blank" rel="noopener">${PIN}位置</a>
+        <a class="maplink" href="${amapUrl(h)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${PIN}位置</a>
       </div>
-      <div class="rooms ${rs.length===1?'solo':''}">${rs.map(r=>roomCard(h,r)).join('')}</div>
+      <div class="rooms" data-rooms="${h.code}"><div class="loading">点开看这栋的 ${n} 间房</div></div>
     </section>`;
   }).join('');
   document.getElementById('list').innerHTML = html || '<div class="empty">没搜到符合条件的房子，换个小区名或价格试试</div>';
-  const total = list.reduce((a,x)=>a+x.rooms.length,0);
   document.getElementById('s-houses').textContent = list.length;
-  document.getElementById('s-rooms').textContent = total;
+  document.getElementById('s-rooms').textContent = rooms;
   document.getElementById('s-min').textContent = min===Infinity?'-':'¥'+min;
   document.getElementById('foot').innerHTML = '房态更新于 <b>'+UPDATED+'</b> · 共 '+DATA.length+' 个房源 · 每分钟自动同步<br>以实际看房为准';
   document.getElementById('morewrap').innerHTML = list.length>shown
@@ -640,66 +681,6 @@ function render(reset){
   const m = document.getElementById('more');
   if(m) m.onclick = ()=>{ shown += PAGE*2; render(false); };
   bind();
-}
-function markLoaded(){
-  document.querySelectorAll('.ph img').forEach(img=>{
-    const done = ()=>img.parentElement.classList.add('done');
-    const fail = ()=>{ const b=img.parentElement; b.classList.add('none'); b.innerHTML='<span style="font-size:11px;color:#b6bcc7">暂无照片</span>'; };
-    if(img.complete && img.naturalWidth>0) done();
-    else { img.addEventListener('load', done, {once:true}); img.addEventListener('error', fail, {once:true}); }
-  });
-}
-function bind(){
-  markLoaded();
-  document.querySelectorAll('.room').forEach(el=>{
-    el.onclick = (e)=>{
-      const k=el.dataset.k;
-      if(e.target.closest('.tagNo')) return;
-      if(e.target.closest('.ph')){ openRoomDetail(el.dataset.c, el.dataset.n); return; }
-      PICK.has(k)?PICK.delete(k):PICK.add(k);
-      el.classList.toggle('sel'); syncBar();
-    };
-  });
-}
-function syncBar(){
-  document.getElementById('cnt').textContent = PICK.size;
-  document.getElementById('bar').classList.toggle('on', PICK.size>0);
-}
-function openLb(el){
-  const h0 = DATA.find(x=>x.code===el.dataset.c);
-  const r0 = h0 && h0.rooms.find(x=>x.no===el.dataset.n);
-  if(!r0 || !r0.photos.length) return;
-  openLightbox(r0.photos, 0, r0.no);
-}
-function openLightbox(photos, start, label){
-  const lb = document.getElementById('lb');
-  const track = document.getElementById('lbtrack');
-  const nav = document.getElementById('lbnav');
-  track.innerHTML = photos.map((p,i)=>`<img src="${purl(p)}" alt="${i+1}" loading="${Math.abs(i-start)<2?'eager':'lazy'}">`).join('');
-  lb.classList.add('on');
-  lb.classList.add('on');
-  requestAnimationFrame(()=>{ track.scrollLeft = start * track.clientWidth; });
-  const sync = ()=>{ const w=track.clientWidth||1; const i=Math.min(photos.length-1,Math.max(0,Math.round(track.scrollLeft/w)));
-    nav.textContent = (i+1)+' / '+photos.length; };
-  track.onscroll = ()=>{ clearTimeout(window.__lbt); window.__lbt = setTimeout(sync, 60); };
-  sync();
-}
-function closeLb(){ document.getElementById('lb').classList.remove('on'); }
-window.openLb = openLb; window.closeLb = closeLb;
-function openLbOld(el){
-  const h = DATA.find(x=>x.code===el.dataset.c);
-  const r = h && h.rooms.find(x=>x.no===el.dataset.n);
-  if(!r || !r.photos.length) return;
-  let i=0; const lb=document.getElementById('lb'), img=document.getElementById('lbimg');
-  img.src=purl(r.photos[0]); lb.classList.add('on');
-  img.onclick=(e)=>{e.stopPropagation(); i=(i+1)%r.photos.length; img.src=purl(r.photos[i]);};
-  lb.onclick=()=>lb.classList.remove('on');
-}
-function sameRange(rg){
-  const cur = curRange();
-  if(!rg && !cur) return true;
-  if(!rg || !cur) return false;
-  return rg[0]===cur[0] && rg[1]===cur[1];
 }
 function buildFilters(){
   document.getElementById('filters').innerHTML =
@@ -723,6 +704,47 @@ function buildFilters(){
     };
   });
 }
+function markLoaded(){
+  document.querySelectorAll('.hcover img').forEach(img=>{
+    if(img.complete && img.naturalWidth>0) return;
+    img.addEventListener('error', ()=>{
+      const b = img.parentElement;
+      if(b){ b.classList.add('none'); b.innerHTML = '<span style="font-size:10px;color:#b6bcc7">暂无</span>'; }
+    }, {once:true});
+  });
+}
+function bind(){
+  markLoaded();
+  document.querySelectorAll('.house').forEach(sec=>{
+    sec.addEventListener('click', async (e)=>{
+      if(e.target.closest('.maplink') || e.target.closest('.room')) return;
+      const box = sec.querySelector('.rooms');
+      if(!box || box.dataset.open === '1') return;
+      const h = DATA.find(x=>x.code === sec.dataset.code);
+      if(!h) return;
+      box.innerHTML = '<div class="loading">正在加载房间…</div>';
+      await ensureRooms(h);
+      box.dataset.open = '1';
+      box.classList.toggle('solo', h.rooms.length === 1);
+      box.innerHTML = h.rooms.map(r=>roomCard(h, r)).join('');
+      markLoaded();
+      bindRooms();
+    });
+  });
+  bindRooms();
+}
+function bindRooms(){
+  document.querySelectorAll('.room').forEach(el=>{
+    el.onclick = (e)=>{
+      if(e.target.closest('.tagNo')) return;
+      if(e.target.closest('.ph')){ openRoomDetail(el.dataset.c, el.dataset.n); return; }
+      const k = el.dataset.k;
+      PICK.has(k) ? PICK.delete(k) : PICK.add(k);
+      el.classList.toggle('sel'); syncBar();
+    };
+  });
+}
+
 let tp=null;
 ['pmin','pmax'].forEach(id=>{
   document.getElementById(id).addEventListener('input', ()=>{
@@ -735,7 +757,7 @@ document.getElementById('q').addEventListener('input', e=>{
 });
 document.getElementById('go').onclick = ()=>{
   const rows=[]; let total=0; const lines=['您好，我想看这几间房：'];
-  DATA.forEach(h=>h.rooms.forEach(r=>{
+  DATA.forEach(h=>(h.rooms||[]).forEach(r=>{
     if(!PICK.has(h.code+'|'+r.no)) return;
     rows.push(`<div class="selrow"><span>${h.name.slice(0,16)} · ${r.no}</span><b>${r.price?'¥'+r.price:'面议'}</b></div>`);
     lines.push(`· ${h.name} ${r.no}（${r.price?'¥'+r.price+'/月':'价格面议'}${r.water?'，水费'+r.water.replace('每月','/月'):''}）`);
