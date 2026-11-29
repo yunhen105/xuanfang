@@ -304,35 +304,33 @@ let UPDATED = BUNDLE.u;
 
 // 定时拉最新房态（线上部署时生效；本地 file:// 拉不到就自动忽略）
 let __ver = BUNDLE.u;
-function getKey(){ return new URLSearchParams(location.search).get('k') || ''; }
-function getExp(){ const v = new URLSearchParams(location.search).get('exp'); return v ? parseInt(v,10) : 0; }
-function withKey(u){
-  const k = getKey();
-  if(!k) return u;
-  return u + (u.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(k);
+let EXPIRE = 0;
+async function loadExpire(){
+  try{
+    const r = await fetch('exp.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) return 0;
+    const j = await r.json();
+    return j && j.exp ? parseInt(j.exp, 10) : 0;
+  }catch(e){ return 0; }
 }
-function decryptBundle(json){
-  if(!json || json.enc !== 1) return json;
-  const k = getKey();
-  window.__dbg = (window.__dbg||'') + '|enc:'+ (json.ct||'').length + '|keylen:' + k.length + '|ct2:' + (json.ct||'').slice(0,24);
-  if(!k) throw new Error('nokey');
-  // crypto-js 的 AES.decrypt 走 OpenSSL 兼容格式，这里直接用 CBC + PKCS7，和后端一一对应
-  const kb = CryptoJS.SHA256(k);
-  const bin = CryptoJS.enc.Base64.parse(json.ct);          // WordArray
-  const words = bin.words.slice(4);                         // 去掉前 16 字节 IV
-  const ctWA = CryptoJS.lib.WordArray.create(words, bin.sigBytes - 16);
-  const ivWA = CryptoJS.lib.WordArray.create(bin.words.slice(0, 4), 16);
-  const dec = CryptoJS.AES.decrypt({ciphertext: ctWA}, kb,
-    {mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7, iv: ivWA});
-  const txt = dec.toString(CryptoJS.enc.Utf8);
-  if(!txt) throw new Error('badkey:' + k.length);
-  return JSON.parse(txt);
+function showGate(msg){
+  document.body.innerHTML = `<div class="gate"><div class="gcard">
+      <div class="gt">链接已失效</div>
+      <div class="gd">${msg}</div>
+      <div class="gd2">请联系房东获取新的链接。</div>
+    </div></div>`;
+}
+function gateCheck(){
+  if(EXPIRE && Math.floor(Date.now()/1000) > EXPIRE){
+    showGate('这个链接的查看时间已经到期。'); return false;
+  }
+  return true;
 }
 async function pullLatest(silent){
   try{
     const r = await fetch(withKey('data.json?t=' + Date.now()), {cache:'no-store'});
     if(!r.ok) return false;
-    const j = decryptBundle(await r.json());
+    const j = await r.json();
     if(!j || !Array.isArray(j.d) || !j.d.length) return false;
     if(j.u === __ver) return false;
     __ver = j.u; BUNDLE = j; DATA = j.d; UPDATED = j.u;
@@ -777,32 +775,16 @@ document.querySelectorAll('#radios span').forEach(el=>{
 });
 
 Object.assign(window,{closeSheet,closeMap,jumpHouse,pickRoom,showHouse,openRoomDetail,closeDetail,openMapAt});
-buildFilters(); render(true); syncBar();
-function gate(){
-  const k = getKey(), exp = getExp();
-  const now = Math.floor(Date.now()/1000);
-  if(!k || (exp && now > exp)){
-    document.body.innerHTML = `<div class="gate">
-      <div class="gcard">
-        <div class="gt">链接已失效</div>
-        <div class="gd">${!k ? '这个地址缺少访问凭证。' : '这个链接的查看时间已经到期。'}</div>
-        <div class="gd2">请联系房东重新获取最新的选房链接。</div>
-      </div></div>`;
-    return false;
-  }
-  if(exp && (exp-now) < 86400*1.5){ /* 快到期，正常显示 */ }
-  return true;
+async function boot(){
+  EXPIRE = await loadExpire();
+  if(!gateCheck()) return;
+  if(!DATA || !DATA.length) await pullLatest(true);
+  buildFilters(); render(true); syncBar();
+  setInterval(()=>pullLatest(true), 60000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullLatest(true); });
+  if(EXPIRE){ const ms = EXPIRE*1000 - Date.now(); if(ms > 0) setTimeout(gateCheck, ms + 500); }
 }
-const __ok = gate();
-if(__ok && (!DATA || !DATA.length)){ pullLatest(true); }
-if(__ok){
-  const exp = getExp();
-  if(exp){ const left = Math.ceil((exp*1000 - Date.now())/3600000);
-    setTimeout(()=>{ if(Date.now() > exp*1000) gate(); }, Math.max(1000, exp*1000-Date.now()));
-  }
-}
-setInterval(()=>pullLatest(true), 60000);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullLatest(true); });
+boot();
 </script>
 </body>
 </html>
