@@ -848,21 +848,45 @@ document.querySelectorAll('#narea span').forEach(el=>{
     el.classList.add('on');
   };
 });
+const API = 'https://yunhen105.github.io/api/kb/chat';
+function pickedText(){
+  const arr = [...PICK].map(k=>{ const [c,n]=k.split('|'); const h=DATA.find(x=>x.code===c);
+    return h ? (h.name+' '+n+(h.rooms.find(r=>r.no===n)||{}).price?' ¥'+(h.rooms.find(r=>r.no===n)||{}).price:'') : ''; });
+  return arr.filter(Boolean).join('；');
+}
 document.getElementById('nsend').onclick = async ()=>{
   const name = (document.getElementById('nname').value||'').trim();
   const budget = (document.getElementById('nbudget').value||'').trim();
   const area = (document.querySelector('#narea span.on')||{}).textContent || '不限';
   const note = (document.getElementById('nnote').value||'').trim();
   if(!name){ alert('先填个称呼吧'); return; }
-  const txt = `【找房需求】\n称呼：${name}\n预算：${budget?('¥'+budget+'/月'):'面议'}\n想住：${area}\n要求：${note||'无'}`;
-  let ok = false;
-  try{ await navigator.clipboard.writeText(txt); ok = true; }catch(e){}
   const btn = document.getElementById('nsend');
-  btn.textContent = ok ? '已复制 ✓ 去微信粘贴发给他' : '请长按复制上面的文字';
-  const pre = document.createElement('textarea');
-  pre.value = txt; pre.style.cssText = 'width:100%;margin-top:10px;height:96px;border:1px solid #eceef2;border-radius:10px;padding:10px;font-size:13px';
-  document.querySelector('.needpanel').appendChild(pre);
-  pre.select();
+  btn.disabled = true; btn.textContent = '正在提交…';
+  const payload = { name, budget, area, note, picked: pickedText(), ua: navigator.userAgent };
+  window.__needPayload = payload;
+  try{
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ action: 'xuanfang-need', args: payload })
+    });
+    const j = await r.json();
+    if(j && j.ok){
+      document.querySelector('.needpanel').innerHTML = `<div style="text-align:center;padding:26px 8px">
+        <div style="font-size:44px">✓</div>
+        <div style="font-size:18px;font-weight:800;margin-top:8px">已经发给房东了</div>
+        <div style="font-size:13.5px;color:#9aa1ad;margin-top:8px;line-height:1.7">他会带着你的要求帮你看房<br>有合适的直接联系你</div>
+        <button class="send" style="margin-top:20px" onclick="location.reload()">再看看别的房</button></div>`;
+      window.__needSent = 'ok:' + (j.number || '');
+      return;
+    }
+  }catch(e){ window.__needErr = e.message; }
+  // 提交失败：退回「复制发微信」
+  const txt = `【找房需求】\n称呼：${name}\n预算：${budget?('¥'+budget+'/月'):'面议'}\n想住：${area}\n要求：${note||'无'}`;
+  try{ await navigator.clipboard.writeText(txt); }catch(e){}
+  btn.disabled = false;
+  btn.textContent = '提交没成功，点这里复制后发微信给房东';
+  btn.onclick = ()=>{ navigator.clipboard.writeText(txt).then(()=>btn.textContent='已复制 ✓'); };
   window.__needSent = txt;
 };
 
