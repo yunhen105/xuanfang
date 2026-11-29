@@ -652,7 +652,8 @@ function render(reset){
     const lo = h.pr ? h.pr[0] : 0;
     if(lo && lo < min) min = lo;
   });
-  const html = slice.map((h)=>{
+  const EAGER = 8;   // 首屏前 8 个楼盘直接铺开房间（不用点）
+  const html = slice.map((h, idx)=>{
     const lo = h.pr ? h.pr[0] : 0, hi = h.pr ? h.pr[1] : 0;
     const range = lo ? (lo === hi ? '¥' + lo : '¥' + lo + '–' + hi) : '面议';
     const n = h.cnt || (h.rooms ? h.rooms.length : 0);
@@ -668,7 +669,7 @@ function render(reset){
         </div>
         <a class="maplink" href="${amapUrl(h)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${PIN}位置</a>
       </div>
-      <div class="rooms" data-rooms="${h.code}"><div class="loading">点开看这栋的 ${n} 间房</div></div>
+      <div class="rooms" data-rooms="${h.code}" data-eager="${idx < EAGER ? 1 : 0}"><div class="loading">${idx < EAGER ? '正在加载房间…' : '点开看这栋的 ' + n + ' 间房'}</div></div>
     </section>`;
   }).join('');
   document.getElementById('list').innerHTML = html || '<div class="empty">没搜到符合条件的房子，换个小区名或价格试试</div>';
@@ -681,6 +682,18 @@ function render(reset){
   const m = document.getElementById('more');
   if(m) m.onclick = ()=>{ shown += PAGE*2; render(false); };
   bind();
+  // 首屏前几个楼盘直接展开房间，回到"打开就能看房"的体验
+  document.querySelectorAll('.rooms[data-eager="1"]').forEach(async (box)=>{
+    const h = DATA.find(x=>x.code === box.dataset.rooms);
+    if(!h) return;
+    await ensureRooms(h);
+    if(!h.rooms || !h.rooms.length) { box.innerHTML = '<div class="loading">这栋暂时没有空房</div>'; return; }
+    box.dataset.open = '1';
+    box.classList.toggle('solo', h.rooms.length === 1);
+    box.innerHTML = h.rooms.map(r=>roomCard(h, r)).join('');
+    markLoaded();
+    bindRooms();
+  });
 }
 function buildFilters(){
   document.getElementById('filters').innerHTML =
