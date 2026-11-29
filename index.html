@@ -314,11 +314,18 @@ function withKey(u){
 function decryptBundle(json){
   if(!json || json.enc !== 1) return json;
   const k = getKey();
-  window.__dbg = (window.__dbg||'') + '|enc:'+ (json.ct||'').length;
+  window.__dbg = (window.__dbg||'') + '|enc:'+ (json.ct||'').length + '|keylen:' + k.length + '|ct2:' + (json.ct||'').slice(0,24);
   if(!k) throw new Error('nokey');
-  const raw = CryptoJS.AES.decrypt(json.ct, CryptoJS.SHA256(k).toString());
-  const txt = raw.toString(CryptoJS.enc.Utf8);
-  if(!txt) throw new Error('badkey');
+  // crypto-js 的 AES.decrypt 走 OpenSSL 兼容格式，这里直接用 CBC + PKCS7，和后端一一对应
+  const kb = CryptoJS.SHA256(k);
+  const bin = CryptoJS.enc.Base64.parse(json.ct);          // WordArray
+  const words = bin.words.slice(4);                         // 去掉前 16 字节 IV
+  const ctWA = CryptoJS.lib.WordArray.create(words, bin.sigBytes - 16);
+  const ivWA = CryptoJS.lib.WordArray.create(bin.words.slice(0, 4), 16);
+  const dec = CryptoJS.AES.decrypt({ciphertext: ctWA}, kb,
+    {mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7, iv: ivWA});
+  const txt = dec.toString(CryptoJS.enc.Utf8);
+  if(!txt) throw new Error('badkey:' + k.length);
   return JSON.parse(txt);
 }
 async function pullLatest(silent){
