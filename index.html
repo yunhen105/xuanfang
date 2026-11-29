@@ -592,6 +592,12 @@ function curRange(){
   if(lo===null && hi===null) return null;
   return [lo===null?0:lo, hi===null?1e9:hi];
 }
+function sameRange(rg){
+  const cur = curRange();
+  if(!rg && !cur) return true;
+  if(!rg || !cur) return false;
+  return rg[0]===cur[0] && rg[1]===cur[1];
+}
 function matchRoom(r){
   if(F.onlyPhoto && !r.photos.length) return false;
   const rg = curRange();
@@ -658,7 +664,7 @@ function render(reset){
     const range = lo ? (lo === hi ? '¥' + lo : '¥' + lo + '–' + hi) : '面议';
     const n = h.cnt || (h.rooms ? h.rooms.length : 0);
     const cover = h.cover
-      ? `<img loading="lazy" src="${purl(h.cover)}" alt="${esc(h.name)}">`
+      ? `<img loading="${idx < 6 ? 'eager' : 'lazy'}" src="${purl(h.cover)}" alt="${esc(h.name)}">`
       : `<div class="ph none">暂无照片</div>`;
     return `<section class="house" data-code="${h.code}">
       <div class="hhead">
