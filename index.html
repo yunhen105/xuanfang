@@ -161,6 +161,28 @@ textarea{width:100%;height:108px;border:1px solid var(--line);border-radius:12px
 .nearrow .nd{font-size:11.5px;color:var(--ink3);margin-top:2px;font-weight:400}
 .nearrow button{flex:0 0 auto;border:1px solid var(--line);background:#f7f8fa;border-radius:9px;padding:7px 11px;
   font-size:12.5px;font-weight:700;color:var(--ink);font-family:inherit;cursor:pointer}
+.needbell{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);z-index:900;background:#12a06a;color:#fff;
+  font-size:12.5px;font-weight:700;padding:9px 16px;border-radius:99px;box-shadow:0 6px 20px rgba(18,161,106,.35);transition:.25s;cursor:pointer}
+.needbell.on{transform:translate(-50%,0)}
+.wantbtn{display:block;width:100%;margin:18px 0 6px;padding:15px;border-radius:14px;border:1.5px solid var(--accent);
+  background:#fff6f5;color:var(--accent);font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer}
+.needsheet{position:fixed;inset:0;z-index:750;display:none}
+.needsheet.on{display:block}
+.needsheet .mask{position:absolute;inset:0;background:rgba(12,14,18,.45)}
+.needpanel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;
+  padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
+.needpanel h3{margin:0 0 4px;font-size:17px}
+.needpanel p.sub{margin:0 0 14px;font-size:12.5px;color:var(--ink3)}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:12.5px;color:var(--ink3);margin-bottom:5px}
+.fld input,.fld textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;
+  font-size:14px;font-family:inherit;color:var(--ink);background:#fafbfc}
+.fld textarea{height:74px;resize:none}
+.chips2{display:flex;flex-wrap:wrap;gap:7px}
+.chips2 span{padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink2)}
+.chips2 span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.needpanel .send{width:100%;margin-top:6px;background:var(--accent);color:#fff;border:none;border-radius:13px;
+  padding:14px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer}
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px}
 .gcard{background:#fff;border-radius:18px;padding:30px 22px;text-align:center;max-width:340px;
   box-shadow:0 8px 30px rgba(18,20,26,.10)}
@@ -248,6 +270,7 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
   <div class="toolbar" id="filters"></div>
   <div id="list"></div>
   <div id="morewrap"></div>
+  <button class="wantbtn" id="wantbtn">我想找房 · 告诉他我的需求</button>
   <footer id="foot"></footer>
 </div>
 
@@ -286,6 +309,23 @@ footer{text-align:center;font-size:11px;color:#b3b9c3;padding:22px 0 8px}
 </div>
 
 <script src="assets/leaflet/leaflet.js"></script>
+<div class="needsheet" id="needsheet">
+  <div class="mask" data-nclose></div>
+  <div class="needpanel">
+    <h3>告诉房东你要什么样的房</h3>
+    <p class="sub">填完直接跳转微信发给他，他看到就会回你</p>
+    <div class="fld"><label>怎么称呼你</label><input id="nname" placeholder="例如：小陈"></div>
+    <div class="fld"><label>预算（每月）</label><input id="nbudget" type="number" inputmode="numeric" placeholder="例如：900"></div>
+    <div class="fld"><label>想住哪一片</label>
+      <div class="chips2" id="narea">
+        <span>岳麓区</span><span>雨花区</span><span>天心区</span><span>开福区</span><span>望城</span><span>星沙</span><span>芙蓉区</span><span>不限</span>
+      </div>
+    </div>
+    <div class="fld"><label>其他要求</label><textarea id="nnote" placeholder="例如：要独卫、能做饭、带电梯、几天内入住"></textarea></div>
+    <button class="send" id="nsend">生成并复制，去微信发给他</button>
+  </div>
+</div>
+
 <div class="detail" id="detail">
   <div class="dhead">
     <button onclick="closeDetail()">←</button>
@@ -775,6 +815,65 @@ document.querySelectorAll('#radios span').forEach(el=>{
 });
 
 Object.assign(window,{closeSheet,closeMap,jumpHouse,pickRoom,showHouse,openRoomDetail,closeDetail,openMapAt});
+
+// ---------------- 客户「我要找房」（只有房主能看结果） ----------------
+function openNeeds(){ document.getElementById('needsheet').classList.add('on'); }
+function closeNeeds(){ document.getElementById('needsheet').classList.remove('on'); }
+document.getElementById('wantbtn').onclick = openNeeds;
+document.querySelectorAll('[data-nclose]').forEach(e=>e.onclick=closeNeeds);
+document.querySelectorAll('#narea span').forEach(el=>{
+  el.onclick = ()=>{
+    document.querySelectorAll('#narea span').forEach(x=>x.classList.remove('on'));
+    el.classList.add('on');
+  };
+});
+document.getElementById('nsend').onclick = async ()=>{
+  const name = (document.getElementById('nname').value||'').trim();
+  const budget = (document.getElementById('nbudget').value||'').trim();
+  const area = (document.querySelector('#narea span.on')||{}).textContent || '不限';
+  const note = (document.getElementById('nnote').value||'').trim();
+  if(!name){ alert('先填个称呼吧'); return; }
+  const txt = `【找房需求】\n称呼：${name}\n预算：${budget?('¥'+budget+'/月'):'面议'}\n想住：${area}\n要求：${note||'无'}`;
+  let ok = false;
+  try{ await navigator.clipboard.writeText(txt); ok = true; }catch(e){}
+  const btn = document.getElementById('nsend');
+  btn.textContent = ok ? '已复制 ✓ 去微信粘贴发给他' : '请长按复制上面的文字';
+  const pre = document.createElement('textarea');
+  pre.value = txt; pre.style.cssText = 'width:100%;margin-top:10px;height:96px;border:1px solid #eceef2;border-radius:10px;padding:10px;font-size:13px';
+  document.querySelector('.needpanel').appendChild(pre);
+  pre.select();
+  window.__needSent = txt;
+};
+
+async function pullNeeds(){
+  try{
+    const r = await fetch('needs.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) return;
+    const j = await r.json();
+    if(!j || !j.n) return;
+    if(window.__lastNeeds === j.u) return;
+    window.__lastNeeds = j.u;
+    if(!document.getElementById('needBell')){
+      const b = document.createElement('div');
+      b.id = 'needBell';
+      b.className = 'needbell';
+      b.onclick = showNeeds;
+      document.body.appendChild(b);
+    }
+    const bell = document.getElementById('needBell');
+    bell.textContent = '有 ' + j.n + ' 条找房需求 ›';
+    bell.classList.add('on');
+    window.__needs = j;
+  }catch(e){}
+}
+function showNeeds(){
+  const j = window.__needs; if(!j) return;
+  document.body.innerHTML = '<div class="gate"><div class="gcard" style="text-align:left;max-width:420px">'
+    + '<div class="gt" style="text-align:center">客户找房需求（只有你能看到）</div>'
+    + '<div style="margin-top:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;color:#5b6270">'
+    + (j.d||[]).map(x=>'· '+x).join('\n\n')
+    + '</div><div class="gd2" style="text-align:center;margin-top:16px">共 '+j.n+' 条</div></div></div>';
+}
 async function boot(){
   EXPIRE = await loadExpire();
   if(!gateCheck()) return;
@@ -783,6 +882,7 @@ async function boot(){
   setInterval(()=>pullLatest(true), 60000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullLatest(true); });
   if(EXPIRE){ const ms = EXPIRE*1000 - Date.now(); if(ms > 0) setTimeout(gateCheck, ms + 500); }
+  setInterval(pullNeeds, 20000);
 }
 boot();
 </script>
